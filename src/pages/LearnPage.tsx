@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CheckCircle, Circle, Guitar, MusicNotes, Play } from '@phosphor-icons/react';
+import { ArrowRight, CheckCircle, Circle, Guitar, MusicNotes, Play, Playlist } from '@phosphor-icons/react';
 import {
   DEFAULT_ROUTINES,
   GRADES,
@@ -9,6 +9,7 @@ import {
   LESSON_MAP,
   getModuleShortLabel,
 } from '../data/curriculum';
+import { STRUMMING_FOUNDATIONS_COURSE } from '../data/strummingCourse';
 import { getRiffsByModuleId } from '../data/riffs';
 import { getSongsByModuleId } from '../data/songs';
 import { getModuleProgress, getNextRecommendedLesson } from '../domain/analytics';
@@ -22,6 +23,14 @@ export function LearnPage() {
   const setActiveRoutine = useAppStore((s) => s.setActiveRoutine);
 
   const completedSet = useMemo(() => new Set(completedLessonIds), [completedLessonIds]);
+  const completedInGradesCount = useMemo(
+    () => LESSONS.filter((l) => completedSet.has(l.id)).length,
+    [completedSet],
+  );
+  const completedInStrummingCount = useMemo(
+    () => STRUMMING_FOUNDATIONS_COURSE.lessons.filter((l) => completedSet.has(l.id)).length,
+    [completedSet],
+  );
   const nextLesson = useMemo(
     () => getNextRecommendedLesson(LESSONS, completedLessonIds),
     [completedLessonIds],
@@ -51,11 +60,43 @@ export function LearnPage() {
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2">
             <span className="text-[var(--text-secondary)]">Tiến độ: </span>
             <strong className="font-mono-num text-[var(--text-primary)]">
-              {completedLessonIds.length}/{LESSONS.length} bài
+              {completedInGradesCount}/{LESSONS.length} bài
             </strong>
           </div>
         </div>
       </header>
+
+      {/* Featured Special Course: Strumming Foundations (Strumming SOS) */}
+      <section
+        aria-labelledby="special-course-strumming"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)]/50 p-5"
+      >
+        <div className="max-w-2xl space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--accent-primary)]">
+            <Playlist size={13} weight="fill" aria-hidden="true" />
+            <span>Khóa học chuyên đề · {STRUMMING_FOUNDATIONS_COURSE.shortTitle} · {STRUMMING_FOUNDATIONS_COURSE.durationLabel}</span>
+          </div>
+          <h2 id="special-course-strumming" className="text-xl font-extrabold text-[var(--text-primary)]">
+            {STRUMMING_FOUNDATIONS_COURSE.titleVi}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {STRUMMING_FOUNDATIONS_COURSE.descriptionVi}
+          </p>
+        </div>
+
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <span className="font-mono-num text-xs font-bold text-[var(--text-secondary)]">
+            Hoàn thành {completedInStrummingCount}/{STRUMMING_FOUNDATIONS_COURSE.lessons.length} mục
+          </span>
+          <Link
+            to="/learn/strumming-foundations"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-primary)] px-4 text-sm font-bold text-[var(--accent-on-primary)] no-underline hover:bg-[var(--accent-primary-hover)]"
+          >
+            <span>Mở khóa Strumming Foundations</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
 
       <div className="space-y-10">
         {GRADES.map((grade) => {

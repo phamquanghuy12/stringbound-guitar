@@ -6,6 +6,9 @@ import { HomePage } from './pages/HomePage';
 import { useAppStore } from './state/useAppStore';
 
 const LearnPage = lazy(() => import('./pages/LearnPage').then((m) => ({ default: m.LearnPage })));
+const StrummingCoursePage = lazy(() =>
+  import('./pages/StrummingCoursePage').then((m) => ({ default: m.StrummingCoursePage })),
+);
 const LessonDetailPage = lazy(() =>
   import('./pages/LessonDetailPage').then((m) => ({ default: m.LessonDetailPage })),
 );
@@ -63,6 +66,7 @@ export function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/learn" element={<LearnPage />} />
+              <Route path="/learn/strumming-foundations" element={<StrummingCoursePage />} />
               <Route path="/learn/:lessonId" element={<LessonDetailPage />} />
               <Route path="/songs" element={<SongsPage />} />
               <Route path="/songs/:songId" element={<SongPlayerPage />} />

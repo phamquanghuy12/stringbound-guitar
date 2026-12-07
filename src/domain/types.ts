@@ -99,6 +99,30 @@ export interface LessonStep {
   body: string;
 }
 
+export interface CourseLessonItem {
+  id: string;
+  order: number;
+  type: 'video' | 'practice' | 'song';
+  titleEn: string;
+  titleVi: string;
+  subtitleVi: string;
+  durationLabel?: string;
+  patternId?: string;
+  songId?: string;
+  summaryVi: string;
+}
+
+export interface SpecialCourse {
+  id: string;
+  titleEn: string;
+  titleVi: string;
+  shortTitle: string;
+  taglineVi: string;
+  descriptionVi: string;
+  durationLabel: string;
+  lessons: CourseLessonItem[];
+}
+
 export interface Lesson {
   id: string;
   moduleId: string;
