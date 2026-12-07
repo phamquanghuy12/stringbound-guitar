@@ -83,6 +83,66 @@ export function computeNormalizedStepOffsets(
   return Array.from({ length: count }, (_, idx) => getStepOffsetInBarSeconds(spec, idx) / barDur);
 }
 
+/**
+ * Precomputes cumulative bar durations (in seconds) and relative width units across mixed-meter measures.
+ */
+export interface CumulativeBarTiming {
+  barIndex: number;
+  startSec: number;
+  endSec: number;
+  durationSec: number;
+  beatsPerBar: number;
+  widthUnits: number;
+  patternId: string;
+}
+
+export interface CumulativeMeasureTimeline {
+  bars: CumulativeBarTiming[];
+  totalDurationSec: number;
+  baseBeatsPerBar: number;
+}
+
+export function computeCumulativeMeasureTimeline(
+  measures: ReadonlyArray<{ strummingPatternId: string }>,
+  bpm: number,
+  tempoMultiplier: number,
+  resolvePattern: (patternId: string) => { id: string; beatsPerBar: number; subdivision: number; shuffleRatio?: number },
+): CumulativeMeasureTimeline {
+  const firstPattern = measures[0] ? resolvePattern(measures[0].strummingPatternId) : null;
+  const baseBeatsPerBar = safePositiveNumber(firstPattern?.beatsPerBar ?? 4, 4);
+  const bars: CumulativeBarTiming[] = [];
+  let cursorSec = 0;
+
+  for (let i = 0; i < measures.length; i++) {
+    const p = resolvePattern(measures[i].strummingPatternId);
+    const beatsPerBar = safePositiveNumber(p.beatsPerBar, baseBeatsPerBar);
+    const durationSec = getBarDurationSeconds({
+      bpm,
+      tempoMultiplier,
+      beatsPerBar,
+      subdivision: p.subdivision,
+      shuffleRatio: p.shuffleRatio,
+    });
+    const endSec = cursorSec + durationSec;
+    bars.push({
+      barIndex: i,
+      startSec: cursorSec,
+      endSec,
+      durationSec,
+      beatsPerBar,
+      widthUnits: beatsPerBar / baseBeatsPerBar,
+      patternId: p.id,
+    });
+    cursorSec = endSec;
+  }
+
+  return {
+    bars,
+    totalDurationSec: cursorSec,
+    baseBeatsPerBar,
+  };
+}
+
 export interface SongCursor {
   /** -1 = count-in bar, 0..totalBars-1 = song bar */
   barIndex: number;

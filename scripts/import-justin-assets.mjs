@@ -4,11 +4,13 @@ import path from 'node:path';
 const JUSTIN_DIR = '/Users/vking34/Downloads/justin_guitar_re/extracted_textassets';
 const XML_PATH = path.join(JUSTIN_DIR, 'StandardGuitarInstrumentDefinitionExtended.xml');
 const LP_PATH = path.join(JUSTIN_DIR, 'LearningPathExerciseDefinition.json');
+const STRUM_PATH = path.join(JUSTIN_DIR, 'GuitarStrummingPatternDefinitions.json');
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CHORDS_TS_PATH = path.join(REPO_ROOT, 'src/data/chords.ts');
 const OUT_CHORDS_PATH = path.join(REPO_ROOT, 'src/data/justinExtendedChords.ts');
 const OUT_COLLECTIONS_PATH = path.join(REPO_ROOT, 'src/data/chordCollections.ts');
+const OUT_STRUMS_PATH = path.join(REPO_ROOT, 'src/data/justinStrummingPatterns.ts');
 
 const NOTE_TO_PC = {
   C: 0, 'C#': 1, Db: 1,
@@ -334,4 +336,164 @@ function generateChordsAndCollections() {
   );
 }
 
+function buildStepLabels(beatsPerBar, subdivision) {
+  const labels = [];
+  for (let b = 1; b <= beatsPerBar; b++) {
+    if (subdivision === 2) {
+      labels.push(String(b), '&');
+    } else if (subdivision === 3) {
+      labels.push(String(b), 'la', 'li');
+    } else {
+      labels.push(String(b), 'e', '&', 'a');
+    }
+  }
+  return labels;
+}
+
+function inferPatternGeometry(raw) {
+  const id = String(raw.id || '');
+  const strokeCount = Array.isArray(raw.strokes) ? raw.strokes.length : 8;
+  const rawBeats = Number(raw.beats) || 4;
+  const isShuffle = /swing|shuffle/i.test(raw.name || '');
+
+  if (id === 'strum-6-none') {
+    return { timeSignature: '6/8', beatsPerBar: 6, subdivision: 2, shuffleRatio: undefined };
+  }
+  if (id === 'strum-none') {
+    return { timeSignature: '4/4', beatsPerBar: 4, subdivision: 2, shuffleRatio: undefined };
+  }
+  if (id.startsWith('strum-12-')) {
+    return { timeSignature: '12/8', beatsPerBar: 4, subdivision: 3, shuffleRatio: isShuffle ? 0.67 : undefined };
+  }
+  if (id.startsWith('strum-9-')) {
+    return { timeSignature: '3/4', beatsPerBar: 3, subdivision: 3, shuffleRatio: undefined };
+  }
+  if (id.startsWith('strum-18-')) {
+    return { timeSignature: '6/8', beatsPerBar: 6, subdivision: 3, shuffleRatio: 0.67 };
+  }
+  if (id.startsWith('strum-16-')) {
+    return { timeSignature: '4/4', beatsPerBar: 4, subdivision: 4, shuffleRatio: isShuffle ? 0.66 : undefined };
+  }
+  if (id.startsWith('strum-3-')) {
+    return { timeSignature: '3/4', beatsPerBar: 3, subdivision: 2, shuffleRatio: undefined };
+  }
+  if (id.startsWith('strum-6-') || rawBeats === 6 || strokeCount === 12) {
+    return { timeSignature: '6/8', beatsPerBar: 6, subdivision: 2, shuffleRatio: isShuffle ? 0.66 : undefined };
+  }
+  return { timeSignature: '4/4', beatsPerBar: 4, subdivision: 2, shuffleRatio: isShuffle ? 0.66 : undefined };
+}
+
+function mapStrokeType(type) {
+  switch (type) {
+    case 'down':
+      return 'D';
+    case 'up':
+      return 'U';
+    case 'muted':
+      return 'X';
+    default:
+      return '-';
+  }
+}
+
+function generateStrummingPatterns() {
+  const rawJson = JSON.parse(fs.readFileSync(STRUM_PATH, 'utf8'));
+  const rawList = Array.isArray(rawJson) ? rawJson : rawJson.patterns || Object.values(rawJson).find(Array.isArray) || [];
+
+  const converted = rawList.map((raw) => {
+    const geom = inferPatternGeometry(raw);
+    const strokes = Array.isArray(raw.strokes) ? raw.strokes : [];
+    const expectedLen = geom.beatsPerBar * geom.subdivision;
+    const steps = strokes.slice(0, expectedLen).map((s) => mapStrokeType(s.type));
+    while (steps.length < expectedLen) steps.push('-');
+
+    const accentSteps = [];
+    for (let i = 0; i < steps.length; i++) {
+      if (steps[i] !== '-' && Number(strokes[i]?.dynamics ?? 0) >= 0.85) {
+        accentSteps.push(i);
+      }
+    }
+    if (accentSteps.length === 0) accentSteps.push(0);
+
+    return {
+      id: raw.id,
+      nameVi: `${raw.name} (${geom.timeSignature})`,
+      timeSignature: geom.timeSignature,
+      beatsPerBar: geom.beatsPerBar,
+      subdivision: geom.subdivision,
+      steps,
+      stepLabels: buildStepLabels(geom.beatsPerBar, geom.subdivision),
+      accentSteps,
+      ...(geom.shuffleRatio ? { shuffleRatio: geom.shuffleRatio } : {}),
+      descriptionVi: `Mẫu quạt ${raw.name} theo nhịp ${geom.timeSignature} từ giáo trình JustinGuitar.`,
+    };
+  });
+
+  const meterDefaults = [
+    {
+      id: 'meter-2-4',
+      nameVi: 'Nhịp 2/4 Hành khúc (2/4)',
+      timeSignature: '2/4',
+      beatsPerBar: 2,
+      subdivision: 2,
+      steps: ['D', '-', 'D', 'U'],
+      stepLabels: ['1', '&', '2', '&'],
+      accentSteps: [0],
+      descriptionVi: 'Mẫu quạt mặc định cho ô nhịp 2/4: nhấn mạnh phách 1 và móc nhẹ lên ở "&" cuối.',
+    },
+    {
+      id: 'meter-12-8',
+      nameVi: 'Nhịp 12/8 Slow Rock (12/8)',
+      timeSignature: '12/8',
+      beatsPerBar: 4,
+      subdivision: 3,
+      steps: ['D', '-', 'U', 'D', '-', 'U', 'D', '-', 'U', 'D', '-', 'U'],
+      stepLabels: ['1', 'la', 'li', '2', 'la', 'li', '3', 'la', 'li', '4', 'la', 'li'],
+      accentSteps: [0, 6],
+      shuffleRatio: 0.67,
+      descriptionVi: 'Mẫu quạt 12/8 chuẩn 4 phách chùm ba (mỗi phách 3 nốt móc đơn), tạo cảm giác Slow Rock/Blues mượt mà.',
+    },
+    {
+      id: 'meter-5-4',
+      nameVi: 'Nhịp 5/4 Bất đối xứng (3+2)',
+      timeSignature: '5/4',
+      beatsPerBar: 5,
+      subdivision: 2,
+      steps: ['D', '-', 'D', '-', 'D', 'U', 'D', '-', 'D', 'U'],
+      stepLabels: ['1', '&', '2', '&', '3', '&', '4', '&', '5', '&'],
+      accentSteps: [0, 6],
+      descriptionVi: 'Mẫu quạt 5/4 chia nhóm 3+2 (nhấn phách 1 và phách 4), dùng trong các bài nhịp lẻ kinh điển.',
+    },
+    {
+      id: 'meter-6-4',
+      nameVi: 'Nhịp 6/4 Dàn trải',
+      timeSignature: '6/4',
+      beatsPerBar: 6,
+      subdivision: 2,
+      steps: ['D', '-', 'D', '-', 'D', 'U', 'D', '-', 'D', '-', 'D', 'U'],
+      stepLabels: ['1', '&', '2', '&', '3', '&', '4', '&', '5', '&', '6', '&'],
+      accentSteps: [0, 6],
+      descriptionVi: 'Mẫu quạt 6/4 chia hai nửa 3+3 với 6 phách đen mỗi ô nhịp.',
+    },
+    {
+      id: 'meter-3-8',
+      nameVi: 'Nhịp 3/8 Waltz nhanh',
+      timeSignature: '3/8',
+      beatsPerBar: 3,
+      subdivision: 2,
+      steps: ['D', '-', 'D', 'U', 'D', '-'],
+      stepLabels: ['1', '&', '2', '&', '3', '&'],
+      accentSteps: [0],
+      descriptionVi: 'Mẫu quạt 3/8 nhanh gọn theo 3 phách nhẹ nhàng.',
+    },
+  ];
+
+  const allPatterns = [...converted, ...meterDefaults];
+  const banner = `// AUTO-GENERATED by scripts/import-justin-assets.mjs from GuitarStrummingPatternDefinitions.json\n`;
+  const src = `${banner}import type { StrummingPattern } from '../domain/types';\n\nexport const JUSTIN_STRUMMING_PATTERNS: StrummingPattern[] = ${JSON.stringify(allPatterns, null, 2)};\n`;
+  fs.writeFileSync(OUT_STRUMS_PATH, src, 'utf8');
+  console.log(`Generated ${converted.length} Justin strumming patterns + ${meterDefaults.length} meter defaults.`);
+}
+
 generateChordsAndCollections();
+generateStrummingPatterns();

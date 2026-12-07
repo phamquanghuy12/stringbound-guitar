@@ -863,6 +863,7 @@ function SongPlayerInner({ song }: { song: Song }) {
         <YouTubeVocalDock
           song={song}
           totalBars={measures.length}
+          measures={measures}
           pattern={pattern}
           track={resolvedYouTubeTrack}
           hasBuiltInTrack={Boolean(builtInYouTubeTrack)}

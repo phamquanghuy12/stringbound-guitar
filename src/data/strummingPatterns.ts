@@ -1,6 +1,7 @@
 import type { StrummingPattern } from '../domain/types';
+import { JUSTIN_STRUMMING_PATTERNS } from './justinStrummingPatterns';
 
-export const STRUMMING_PATTERNS: StrummingPattern[] = [
+export const CORE_STRUMMING_PATTERNS: StrummingPattern[] = [
   {
     id: 'strum-beat-1',
     nameVi: 'Quạt đúng phách 1 (4/4 Khởi đầu)',
@@ -149,10 +150,20 @@ export const STRUMMING_PATTERNS: StrummingPattern[] = [
   },
 ];
 
+export { JUSTIN_STRUMMING_PATTERNS };
+
+export const STRUMMING_PATTERNS: StrummingPattern[] = [
+  ...CORE_STRUMMING_PATTERNS,
+  ...JUSTIN_STRUMMING_PATTERNS,
+];
+
 export const STRUMMING_PATTERN_MAP: Record<string, StrummingPattern> = Object.fromEntries(
   STRUMMING_PATTERNS.map((p) => [p.id, p]),
 );
 
 export function getStrummingPatternById(id: string): StrummingPattern {
-  return STRUMMING_PATTERN_MAP[id] ?? STRUMMING_PATTERNS[0];
+  if (Object.prototype.hasOwnProperty.call(STRUMMING_PATTERN_MAP, id)) {
+    return STRUMMING_PATTERN_MAP[id];
+  }
+  return STRUMMING_PATTERNS[0];
 }

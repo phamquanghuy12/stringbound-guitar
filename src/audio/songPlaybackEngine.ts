@@ -1,4 +1,4 @@
-import { CHORD_MAP } from '../data/chords';
+import { getChordById } from '../data/chords';
 import { getStrummingPatternById } from '../data/strummingPatterns';
 import { flattenSongMeasures } from '../domain/analytics';
 import { midiToFrequency, STANDARD_OPEN_MIDI } from '../domain/musicTheory';
@@ -106,13 +106,23 @@ export class SongPlaybackEngine {
     });
   }
 
-  private getTimingSpec(): StepTimingSpec {
+  private getMeasurePattern(barIndex: number): StrummingPattern {
+    if (barIndex < 0) return this.pattern;
+    const measure = this.measures[barIndex];
+    if (!measure?.strummingPatternId || measure.strummingPatternId === this.pattern.id) {
+      return this.pattern;
+    }
+    return getStrummingPatternById(measure.strummingPatternId);
+  }
+
+  private getTimingSpec(barIndex = this.cursor.barIndex): StepTimingSpec {
+    const activePattern = this.getMeasurePattern(barIndex);
     return {
       bpm: this.song.bpm,
       tempoMultiplier: this.tempoMultiplier,
-      beatsPerBar: this.pattern.beatsPerBar,
-      subdivision: this.pattern.subdivision,
-      shuffleRatio: this.pattern.shuffleRatio,
+      beatsPerBar: activePattern.beatsPerBar,
+      subdivision: activePattern.subdivision,
+      shuffleRatio: activePattern.shuffleRatio,
     };
   }
 
@@ -128,7 +138,7 @@ export class SongPlaybackEngine {
 
   private prewarmAudioBuffers(): void {
     const fretsList = this.song.requiredChordIds
-      .map((id) => CHORD_MAP[id]?.frets)
+      .map((id) => getChordById(id)?.frets)
       .filter((f): f is NonNullable<typeof f> => Boolean(f));
     guitarVoice.prewarmChords(fretsList, this.capo);
   }
@@ -270,7 +280,6 @@ export class SongPlaybackEngine {
   }
 
   private scheduleUntil(horizon: number): void {
-    const stepsPerBar = this.pattern.steps.length;
     const now = getAudioContext().currentTime;
     // Clamp background-tab timer throttle drift so we never burst dozens of past-due notes at once
     if (this.nextNoteTime < now - 0.25) {
@@ -282,7 +291,9 @@ export class SongPlaybackEngine {
     let scheduled = 0;
     while (this.isPlayingState && this.nextNoteTime < horizon && scheduled < 32) {
       scheduled += 1;
-      const spec = this.getTimingSpec();
+      const measurePattern = this.getMeasurePattern(this.cursor.barIndex);
+      const stepsPerBar = measurePattern.steps.length;
+      const spec = this.getTimingSpec(this.cursor.barIndex);
       const barDur = getBarDurationSeconds(spec);
       const stepDur = getStepDurationSeconds(spec, this.cursor.stepIndex);
       const when = this.nextNoteTime;
@@ -398,8 +409,9 @@ export class SongPlaybackEngine {
   }
 
   private scheduleSingleStep(cursor: SongCursor, when: number, stepDur: number): void {
-    const isBeatBoundary = cursor.stepIndex % this.pattern.subdivision === 0;
-    const beatInBar = Math.floor(cursor.stepIndex / this.pattern.subdivision);
+    const measurePattern = this.getMeasurePattern(cursor.barIndex);
+    const isBeatBoundary = cursor.stepIndex % measurePattern.subdivision === 0;
+    const beatInBar = Math.floor(cursor.stepIndex / measurePattern.subdivision);
 
     // Count-in bar: crisp metronome clicks on each beat
     if (cursor.barIndex < 0) {
@@ -418,14 +430,14 @@ export class SongPlaybackEngine {
     }
 
     // Active chord (supports split-bar secondChordId in second half of bar)
-    const halfSteps = Math.floor(this.pattern.steps.length / 2);
+    const halfSteps = Math.floor(measurePattern.steps.length / 2);
     const activeChordId =
       measure.secondChordId && cursor.stepIndex >= halfSteps ? measure.secondChordId : measure.chordId;
-    const chord = CHORD_MAP[activeChordId];
+    const chord = getChordById(activeChordId);
 
     // Guitar synth playback (scaled per-note by this.mixer.guitar instead of mutating global guitarVoice gain)
-    const action = this.pattern.steps[cursor.stepIndex] ?? '-';
-    const isAccent = this.pattern.accentSteps.includes(cursor.stepIndex);
+    const action = measurePattern.steps[cursor.stepIndex] ?? '-';
+    const isAccent = measurePattern.accentSteps.includes(cursor.stepIndex);
     if (chord && this.mixer.guitar > 0.01) {
       const guitarScale = Math.max(0, Math.min(1, this.mixer.guitar));
       const velocity = (isAccent ? 0.88 : 0.64) * guitarScale;
@@ -442,7 +454,7 @@ export class SongPlaybackEngine {
           velocity: velocity * 0.82,
         });
       } else if (action === 'X') {
-        if (this.pattern.id === 'palm-muted-rock') {
+        if (measurePattern.id === 'palm-muted-rock') {
           guitarVoice.strumChord(chord.frets, when, {
             direction: 'down',
             capo: this.capo,
@@ -454,7 +466,7 @@ export class SongPlaybackEngine {
           guitarVoice.playMutedChuck(when, velocity * 0.85);
         }
       } else if (action === 'P') {
-        const arpIdx = this.pattern.arpeggioStrings?.[cursor.stepIndex];
+        const arpIdx = measurePattern.arpeggioStrings?.[cursor.stepIndex];
         let targetString = arpIdx ?? 2;
         // On beat 1 of arpeggio, pick lowest playable bass string of the chord
         if (cursor.stepIndex === 0 || (measure.secondChordId && cursor.stepIndex === halfSteps)) {
@@ -468,8 +480,9 @@ export class SongPlaybackEngine {
       }
     }
 
-    // Drums & Bass backing
+    // Drums & Bass backing (supports 2/4, 3/4, 3/8, 4/4, 5/4, 6/4, 6/8, 12/8)
     if (this.mixer.drums > 0.01) {
+      const beats = measurePattern.beatsPerBar;
       if (isBeatBoundary) {
         if (beatInBar === 0) {
           playKick(when, this.mixer.drums);
@@ -483,16 +496,18 @@ export class SongPlaybackEngine {
             }
           }
         } else if (
-          (this.pattern.beatsPerBar === 4 && (beatInBar === 1 || beatInBar === 3)) ||
-          (this.pattern.beatsPerBar === 6 && beatInBar === 3)
+          (beats === 4 && (beatInBar === 1 || beatInBar === 3)) ||
+          (beats === 6 && beatInBar === 3) ||
+          (beats === 2 && beatInBar === 1) ||
+          (beats === 5 && (beatInBar === 2 || beatInBar === 4))
         ) {
           playSnareBrush(when, this.mixer.drums);
-        } else if (this.pattern.beatsPerBar === 4 && beatInBar === 2) {
+        } else if ((beats === 4 && beatInBar === 2) || (beats === 5 && beatInBar === 3)) {
           playKick(when, this.mixer.drums * 0.72);
         } else {
           playHiHat(when, this.mixer.drums * 0.75);
         }
-      } else if (cursor.stepIndex % 2 === 1 && this.pattern.subdivision <= 2) {
+      } else if (cursor.stepIndex % 2 === 1 && measurePattern.subdivision <= 2) {
         playHiHat(when, this.mixer.drums * 0.45);
       }
     }

@@ -21,11 +21,10 @@ import {
   YouTubeSyncTimeline,
   type YouTubeMediaState,
 } from '../../audio/youtubeTimeline';
-import type { CustomYouTubeTrack, Song, StrummingPattern } from '../../domain/types';
+import { getStrummingPatternById } from '../../data/strummingPatterns';
+import type { CustomYouTubeTrack, FlattenedMeasure, Song, StrummingPattern } from '../../domain/types';
 import {
   extractYouTubeVideoId,
-  getBarDurationForSync,
-  getBarStartTimeSeconds,
   isValidYouTubeVideoId,
   pickClosestYouTubeRate,
   type ResolvedYouTubeTrack,
@@ -43,6 +42,7 @@ export interface YouTubeVocalController {
 interface YouTubeVocalDockProps {
   song: Song;
   totalBars: number;
+  measures?: FlattenedMeasure[];
   pattern: StrummingPattern;
   track: ResolvedYouTubeTrack | null;
   hasBuiltInTrack: boolean;
@@ -66,6 +66,7 @@ function formatMMSS(sec: number): string {
 export function YouTubeVocalDock({
   song,
   totalBars,
+  measures,
   pattern,
   track,
   hasBuiltInTrack,
@@ -130,6 +131,8 @@ export function YouTubeVocalDock({
     () =>
       new YouTubeSyncTimeline({
         totalBars,
+        measures,
+        getPatternById: getStrummingPatternById,
         pattern,
         offsetSeconds,
         syncBpm,
@@ -149,9 +152,9 @@ export function YouTubeVocalDock({
           return mediaStateRef.current;
         },
       }),
-    // Only recreate timeline when song length/pattern changes; calibration updates flow via updateConfig()
+    // Only recreate timeline when song length/measures/pattern changes; calibration updates flow via updateConfig()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [totalBars, pattern],
+    [totalBars, measures, pattern],
   );
 
   useEffect(() => {
@@ -370,8 +373,7 @@ export function YouTubeVocalDock({
         }
       },
       seekToBar: (barIndex: number) => {
-        const barDur = getBarDurationForSync(syncBpm, pattern.beatsPerBar);
-        const targetSec = getBarStartTimeSeconds(offsetSeconds, barDur, barIndex);
+        const targetSec = timeline.getBarStartTimeSeconds(barIndex);
         controller.seekToSeconds(targetSec);
       },
       getCurrentTime: () => {

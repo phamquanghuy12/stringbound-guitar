@@ -1,10 +1,13 @@
-import type { StrummingPattern } from '../domain/types';
+import type { FlattenedMeasure, StrummingPattern } from '../domain/types';
 import {
   getBarDurationForSync,
+  getBarStartTimeSeconds,
   getLoopTimeBounds,
 } from '../domain/youtubeTrack';
 import {
+  computeCumulativeMeasureTimeline,
   computeNormalizedStepOffsets,
+  type CumulativeMeasureTimeline,
   type LoopBounds,
 } from './lookaheadScheduler';
 import type { SongPlaybackSnapshot } from './songPlaybackEngine';
@@ -26,6 +29,8 @@ export interface YouTubeMediaState {
 export interface YouTubeSyncTimelineOptions {
   totalBars: number;
   pattern: StrummingPattern;
+  measures?: FlattenedMeasure[];
+  getPatternById?: (id: string) => StrummingPattern;
   offsetSeconds: number;
   syncBpm: number;
   wrapProgression: boolean;
@@ -39,6 +44,10 @@ export interface YouTubeSyncTimelineOptions {
 export class YouTubeSyncTimeline implements VisualTimelineSource {
   private totalBars: number;
   private pattern: StrummingPattern;
+  private measures?: FlattenedMeasure[];
+  private getPatternById?: (id: string) => StrummingPattern;
+  private cumulativeTimeline: CumulativeMeasureTimeline | null = null;
+  private stepOffsetsCache = new Map<string, number[]>();
   private offsetSeconds: number;
   private syncBpm: number;
   private wrapProgression: boolean;
@@ -58,6 +67,8 @@ export class YouTubeSyncTimeline implements VisualTimelineSource {
   constructor(options: YouTubeSyncTimelineOptions) {
     this.totalBars = Math.max(1, options.totalBars);
     this.pattern = options.pattern;
+    this.measures = options.measures;
+    this.getPatternById = options.getPatternById;
     this.offsetSeconds =
       Number.isFinite(options.offsetSeconds) ? Math.max(0, Math.min(600, options.offsetSeconds)) : 0;
     this.syncBpm =
@@ -65,6 +76,26 @@ export class YouTubeSyncTimeline implements VisualTimelineSource {
     this.wrapProgression = options.wrapProgression;
     this.getMediaState = options.getMediaState;
     this.stepNormalizedOffsets = computeNormalizedStepOffsets(options.pattern);
+    this.stepOffsetsCache.set(options.pattern.id, this.stepNormalizedOffsets);
+    this.rebuildCumulativeTimeline();
+  }
+
+  private resolvePatternById(patternId: string): StrummingPattern {
+    if (!patternId || patternId === this.pattern.id) return this.pattern;
+    return this.getPatternById ? this.getPatternById(patternId) : this.pattern;
+  }
+
+  private rebuildCumulativeTimeline(): void {
+    if (!this.measures || this.measures.length === 0) {
+      this.cumulativeTimeline = null;
+      return;
+    }
+    this.cumulativeTimeline = computeCumulativeMeasureTimeline(
+      this.measures,
+      this.syncBpm,
+      1,
+      (pid) => this.resolvePatternById(pid),
+    );
   }
 
   updateConfig(patch: {
@@ -72,14 +103,20 @@ export class YouTubeSyncTimeline implements VisualTimelineSource {
     syncBpm?: number;
     wrapProgression?: boolean;
   }): void {
+    let bpmChanged = false;
     if (patch.offsetSeconds !== undefined && Number.isFinite(patch.offsetSeconds)) {
       this.offsetSeconds = Math.max(0, Math.min(600, patch.offsetSeconds));
     }
     if (patch.syncBpm !== undefined && Number.isFinite(patch.syncBpm)) {
-      this.syncBpm = Math.max(40, Math.min(240, patch.syncBpm));
+      const nextBpm = Math.max(40, Math.min(240, patch.syncBpm));
+      bpmChanged = nextBpm !== this.syncBpm;
+      this.syncBpm = nextBpm;
     }
     if (patch.wrapProgression !== undefined) {
       this.wrapProgression = patch.wrapProgression;
+    }
+    if (bpmChanged) {
+      this.rebuildCumulativeTimeline();
     }
   }
 
@@ -94,12 +131,31 @@ export class YouTubeSyncTimeline implements VisualTimelineSource {
     return getBarDurationForSync(this.syncBpm, this.pattern.beatsPerBar);
   }
 
+  getBarStartTimeSeconds(barIndex: number): number {
+    if (this.cumulativeTimeline && this.cumulativeTimeline.bars.length > 0) {
+      const clamped = Math.max(0, Math.min(this.cumulativeTimeline.bars.length - 1, barIndex));
+      return Math.max(0, this.offsetSeconds + this.cumulativeTimeline.bars[clamped].startSec);
+    }
+    return getBarStartTimeSeconds(this.offsetSeconds, this.getBarDurationSeconds(), barIndex);
+  }
+
   /**
    * Returns the loop start timestamp (in seconds) when `mediaTimeSec` reaches or passes
    * the active A-B loop end boundary, or `null` if no seek wrap is needed.
    */
   getLoopWrapTargetSeconds(mediaTimeSec: number, loop: LoopBounds | null): number | null {
     if (!loop) return null;
+    if (this.cumulativeTimeline && this.cumulativeTimeline.bars.length > 0) {
+      const bars = this.cumulativeTimeline.bars;
+      const startIdx = Math.max(0, Math.min(bars.length - 1, Math.min(loop.startBar, loop.endBar)));
+      const endIdx = Math.max(startIdx, Math.min(bars.length - 1, Math.max(loop.startBar, loop.endBar)));
+      const startSeconds = this.offsetSeconds + bars[startIdx].startSec;
+      const endSeconds = this.offsetSeconds + bars[endIdx].endSec;
+      if (mediaTimeSec >= endSeconds - 0.04) {
+        return startSeconds;
+      }
+      return null;
+    }
     const barDur = this.getBarDurationSeconds();
     const { startSeconds, endSeconds } = getLoopTimeBounds(this.offsetSeconds, barDur, loop);
     if (mediaTimeSec >= endSeconds - 0.04) {
@@ -194,9 +250,93 @@ export class YouTubeSyncTimeline implements VisualTimelineSource {
     const rawPerfMs = perfMs ?? (typeof performance !== 'undefined' ? performance.now() : 0);
     const perfSec = (Number.isFinite(rawPerfMs) ? rawPerfMs : 0) / 1000;
     const smoothSec = this.resolveSmoothMediaSec(media, perfSec);
+    const effectiveBpm = Math.round(this.syncBpm * rate);
+
+    if (this.cumulativeTimeline && this.cumulativeTimeline.bars.length > 0) {
+      const bars = this.cumulativeTimeline.bars;
+      const elapsedSec = smoothSec - this.offsetSeconds;
+      if (elapsedSec < 0) {
+        const firstBarDur = Math.max(0.1, bars[0].durationSec);
+        const rawCountIn = elapsedSec / firstBarDur;
+        const clampedCountInFloat = Math.max(-1, rawCountIn);
+        const countInProgress = clampedCountInFloat + 1;
+        const firstBeats = Math.max(1, bars[0].beatsPerBar);
+        const countInBeat = Math.max(1, Math.min(firstBeats, Math.floor(countInProgress * firstBeats) + 1));
+        return {
+          isPlaying: media.isPlaying,
+          isCountIn: media.isPlaying && rawCountIn >= -1.05,
+          barFloat: media.isPlaying ? clampedCountInFloat : 0,
+          currentBarIndex: 0,
+          currentStepIndex: 0,
+          countInBeat,
+          totalBars: this.totalBars,
+          progressRatio: 0,
+          effectiveBpm,
+          loopIteration: 0,
+        };
+      }
+
+      const totalDur = Math.max(0.1, this.cumulativeTimeline.totalDurationSec);
+      let loopIteration = 0;
+      let songTimeSec = elapsedSec;
+      if (this.wrapProgression && songTimeSec >= totalDur) {
+        loopIteration = Math.floor(songTimeSec / totalDur);
+        songTimeSec = songTimeSec % totalDur;
+      }
+
+      let currentBarIndex = bars.length - 1;
+      let barProgress = 0.999;
+      let barFloat = bars.length;
+      if (songTimeSec < totalDur) {
+        let lo = 0;
+        let hi = bars.length - 1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (songTimeSec < bars[mid].startSec) {
+            hi = mid - 1;
+          } else if (songTimeSec >= bars[mid].endSec) {
+            lo = mid + 1;
+          } else {
+            currentBarIndex = mid;
+            break;
+          }
+        }
+        const activeBar = bars[currentBarIndex];
+        barProgress = Math.max(0, Math.min(0.999, (songTimeSec - activeBar.startSec) / Math.max(0.05, activeBar.durationSec)));
+        barFloat = currentBarIndex + barProgress;
+      }
+
+      const activePattern = this.resolvePatternById(bars[currentBarIndex].patternId);
+      let offsets = this.stepOffsetsCache.get(activePattern.id);
+      if (!offsets) {
+        offsets = computeNormalizedStepOffsets(activePattern);
+        this.stepOffsetsCache.set(activePattern.id, offsets);
+      }
+
+      let currentStepIndex = 0;
+      for (let s = offsets.length - 1; s >= 0; s--) {
+        if (barProgress >= offsets[s]) {
+          currentStepIndex = s;
+          break;
+        }
+      }
+
+      return {
+        isPlaying: media.isPlaying,
+        isCountIn: false,
+        barFloat,
+        currentBarIndex,
+        currentStepIndex,
+        countInBeat: 1,
+        totalBars: this.totalBars,
+        progressRatio: this.totalBars > 0 ? Math.max(0, Math.min(1, barFloat / this.totalBars)) : 0,
+        effectiveBpm,
+        loopIteration,
+      };
+    }
+
     const barDur = Math.max(0.1, this.getBarDurationSeconds());
     const rawBarFloat = (smoothSec - this.offsetSeconds) / barDur;
-    const effectiveBpm = Math.round(this.syncBpm * rate);
 
     // Lead-in before offsetSeconds -> visual count-in on final bar before Bar #1
     if (rawBarFloat < 0) {

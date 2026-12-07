@@ -1,0 +1,100 @@
+import type { TimeSignature, TimeSignatureInfo } from '../domain/types';
+
+export const TIME_SIGNATURES: TimeSignatureInfo[] = [
+  {
+    id: '4/4',
+    label: '4/4 (Common Time)',
+    nameVi: 'Nhịp 4/4 — Nhịp phổ biến',
+    beatsPerBar: 4,
+    beatUnit: 4,
+    feelVi: 'Cân đối, chắc chắn (Mạnh - Nhẹ - Vừa - Nhẹ)',
+    countingVi: '1 - 2 - 3 - 4 (hoặc 1 & 2 & 3 & 4 &)',
+    defaultStrummingPatternId: 'strum-4-1',
+    examplesVi: ['Wonderwall', 'Knocking On Heaven’s Door', 'Stand By Me'],
+  },
+  {
+    id: '3/4',
+    label: '3/4 (Waltz)',
+    nameVi: 'Nhịp 3/4 — Nhịp Waltz / Ballad cổ điển',
+    beatsPerBar: 3,
+    beatUnit: 4,
+    feelVi: 'Lắc lư 3 nhịp tròn (Bùm - Chát - Chát)',
+    countingVi: '1 - 2 - 3 (hoặc 1 & 2 & 3 &)',
+    defaultStrummingPatternId: 'strum-3-2',
+    examplesVi: ['Piano Man', 'Norwegian Wood', 'Take It To The Limit'],
+  },
+  {
+    id: '6/8',
+    label: '6/8 (Compound Duple)',
+    nameVi: 'Nhịp 6/8 — Hai phách chùm ba sâu lắng',
+    beatsPerBar: 6,
+    beatUnit: 8,
+    feelVi: 'Gợn sóng 2 cụm 3 phách (1-2-3 | 4-5-6)',
+    countingVi: '1 - 2 - 3 - 4 - 5 - 6 (nhấn mạnh 1 & 4)',
+    defaultStrummingPatternId: 'strum-6-1',
+    examplesVi: ['House Of The Rising Sun', 'Nothing Else Matters', 'Hallelujah'],
+  },
+  {
+    id: '2/4',
+    label: '2/4 (March / Polka)',
+    nameVi: 'Nhịp 2/4 — Nhịp hành khúc / Chuyển nhịp nhanh',
+    beatsPerBar: 2,
+    beatUnit: 4,
+    feelVi: 'Dứt khoát, rộn ràng hoặc ô nhịp nối nửa ô 4/4',
+    countingVi: '1 - 2 (hoặc 1 & 2 &)',
+    defaultStrummingPatternId: 'meter-2-4',
+    examplesVi: ['I Walk The Line', 'Brown Eyed Girl (chuyển nhịp)'],
+  },
+  {
+    id: '12/8',
+    label: '12/8 (Slow Rock / Blues)',
+    nameVi: 'Nhịp 12/8 — Slow Rock & Blues 4 phách chùm ba',
+    beatsPerBar: 4,
+    beatUnit: 8,
+    feelVi: '4 phách chính rộng rãi, mỗi phách chia 3 liên ba (12 móc đơn)',
+    countingVi: '1-la-li | 2-la-li | 3-la-li | 4-la-li',
+    defaultStrummingPatternId: 'strum-12-0',
+    examplesVi: ['Georgia On My Mind', 'Unchained Melody', 'Texas Flood'],
+  },
+  {
+    id: '5/4',
+    label: '5/4 (Odd Meter 3+2)',
+    nameVi: 'Nhịp 5/4 — Nhịp lẻ bất đối xứng',
+    beatsPerBar: 5,
+    beatUnit: 4,
+    feelVi: 'Chia cụm 3+2 hoặc 2+3 tạo cảm giác dồn nén độc đáo',
+    countingVi: '1 - 2 - 3 - 4 - 5 (nhấn 1 & 4)',
+    defaultStrummingPatternId: 'meter-5-4',
+    examplesVi: ['Take Five', 'Money (Pink Floyd)'],
+  },
+  {
+    id: '6/4',
+    label: '6/4 (Broad Compound)',
+    nameVi: 'Nhịp 6/4 — Ô nhịp 6 phách đen dàn trải',
+    beatsPerBar: 6,
+    beatUnit: 4,
+    feelVi: 'Dài và thư thái với 2 vế 3+3 nốt đen',
+    countingVi: '1 - 2 - 3 - 4 - 5 - 6',
+    defaultStrummingPatternId: 'meter-6-4',
+    examplesVi: ['Fell On Black Days', 'Các đoạn chuyển ballad'],
+  },
+  {
+    id: '3/8',
+    label: '3/8 (Fast Waltz)',
+    nameVi: 'Nhịp 3/8 — Nhịp 3 nhanh nhẹ',
+    beatsPerBar: 3,
+    beatUnit: 8,
+    feelVi: 'Gọn gàng 3 nốt móc đơn mỗi ô nhịp',
+    countingVi: '1 - 2 - 3',
+    defaultStrummingPatternId: 'meter-3-8',
+    examplesVi: ['Các đoạn chuyển cổ điển & dân ca nhanh'],
+  },
+];
+
+export const TIME_SIGNATURE_MAP: Record<TimeSignature, TimeSignatureInfo> = Object.fromEntries(
+  TIME_SIGNATURES.map((t) => [t.id, t]),
+) as Record<TimeSignature, TimeSignatureInfo>;
+
+export function getTimeSignatureInfo(ts: TimeSignature): TimeSignatureInfo {
+  return TIME_SIGNATURE_MAP[ts] ?? TIME_SIGNATURE_MAP['4/4'];
+}

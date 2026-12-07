@@ -1,4 +1,4 @@
-import { CHORD_MAP } from '../data/chords';
+import { getChordById } from '../data/chords';
 import { getStrummingPatternById } from '../data/strummingPatterns';
 import type { StrummingPattern } from '../domain/types';
 import { ensureAudioReady, getAudioContext } from './audioContext';
@@ -102,7 +102,7 @@ export class MetronomeEngine {
 
       if (this.playStrumAudio) {
         const action = this.pattern.steps[currentStep];
-        const chord = this.chordId ? CHORD_MAP[this.chordId] : null;
+        const chord = this.chordId ? getChordById(this.chordId) ?? null : null;
         if (action === 'D' || action === 'U') {
           if (chord) {
             guitarVoice.strumChord(chord.frets, when, {

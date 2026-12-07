@@ -5,8 +5,25 @@ import {
   type LoopBounds,
 } from '../../audio/lookaheadScheduler';
 import type { VisualTimelineSource } from '../../audio/youtubeTimeline';
+import { getStrummingPatternById } from '../../data/strummingPatterns';
 import { transposeChordSymbol } from '../../domain/musicTheory';
 import type { FlattenedMeasure, StrummingPattern } from '../../domain/types';
+
+function findFirstBarIndexAtUnit(cumUnits: number[], minUnit: number): number {
+  let lo = 0;
+  let hi = Math.max(0, cumUnits.length - 2);
+  let ans = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumUnits[mid + 1] >= minUnit) {
+      ans = mid;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  return ans;
+}
 
 const DASH_BEAT: number[] = [3, 4];
 const DASH_EMPTY: number[] = [];
@@ -62,8 +79,37 @@ export function ChordHighwayCanvas({
     lastReportedRef.current = { bar: -1, countIn: false, beat: 1 };
   }, [engine, measures]);
 
-  // Precompute normalized musical offset (0..1) of every step in a bar (respecting shuffle swing!)
-  const stepPositions = useMemo(() => computeNormalizedStepOffsets(pattern), [pattern]);
+  // Precompute per-measure patterns, proportional widths, and normalized step offsets (respects mixed meters & shuffle swing!)
+  const { measureGeometry, stepOffsetsByPattern } = useMemo(() => {
+    const baseBeats = Math.max(1, pattern.beatsPerBar);
+    const offsetsMap = new Map<string, number[]>();
+    offsetsMap.set(pattern.id, computeNormalizedStepOffsets(pattern));
+
+    const barPatterns: StrummingPattern[] = new Array(measures.length);
+    const widthUnits = new Array<number>(measures.length);
+    const cumUnits = new Array<number>(measures.length + 1);
+    cumUnits[0] = 0;
+
+    for (let i = 0; i < measures.length; i++) {
+      const m = measures[i];
+      const barPattern =
+        m.strummingPatternId && m.strummingPatternId !== pattern.id
+          ? getStrummingPatternById(m.strummingPatternId)
+          : pattern;
+      barPatterns[i] = barPattern;
+      if (!offsetsMap.has(barPattern.id)) {
+        offsetsMap.set(barPattern.id, computeNormalizedStepOffsets(barPattern));
+      }
+      const wu = Math.max(0.25, barPattern.beatsPerBar / baseBeats);
+      widthUnits[i] = wu;
+      cumUnits[i + 1] = cumUnits[i] + wu;
+    }
+
+    return {
+      measureGeometry: { barPatterns, widthUnits, cumUnits },
+      stepOffsetsByPattern: offsetsMap,
+    };
+  }, [measures, pattern]);
 
   // Precompute transposed chord strings when capo > 0 so 60fps draw allocates nothing
   const transposedChordMap = useMemo(() => {
@@ -207,17 +253,37 @@ export function ChordHighwayCanvas({
       }
 
       const playheadX = Math.max(88, Math.min(w * 0.24, 210));
-      const barWidth = Math.max(195, Math.min(280, w * 0.32));
+      const baseBarWidth = Math.max(195, Math.min(280, w * 0.32));
       const topY = 30;
       const boxH = h - 46;
 
-      // Visible bar range around current barFloat
-      const firstVisible = Math.max(0, Math.floor(snap.barFloat - 1.5));
-      const lastVisible = Math.min(measures.length - 1, Math.ceil(snap.barFloat + w / barWidth + 1.5));
+      // Convert snap.barFloat into proportional width units so constant velocity holds across 4/4 <-> 2/4
+      const { barPatterns, widthUnits, cumUnits } = measureGeometry;
+      let playheadUnits = 0;
+      if (measures.length > 0) {
+        if (snap.barFloat < 0) {
+          playheadUnits = snap.barFloat * (widthUnits[0] ?? 1);
+        } else if (snap.barFloat >= measures.length) {
+          playheadUnits = cumUnits[measures.length];
+        } else {
+          const idx = Math.floor(snap.barFloat);
+          const frac = snap.barFloat - idx;
+          playheadUnits = cumUnits[idx] + frac * widthUnits[idx];
+        }
+      }
 
-      for (let i = firstVisible; i <= lastVisible; i++) {
+      const minVisibleUnit = playheadUnits - playheadX / baseBarWidth - 0.5;
+      const maxVisibleUnit = playheadUnits + (w - playheadX) / baseBarWidth + 1.0;
+      const firstVisible =
+        measures.length > 0 ? findFirstBarIndexAtUnit(cumUnits, minVisibleUnit) : 0;
+
+      for (let i = firstVisible; i < measures.length; i++) {
+        if (cumUnits[i] > maxVisibleUnit) break;
         const m = measures[i];
-        const x = playheadX + (i - snap.barFloat) * barWidth;
+        const barPattern = barPatterns[i] ?? pattern;
+        const barWidth = (widthUnits[i] ?? 1) * baseBarWidth;
+        const stepPositions = stepOffsetsByPattern.get(barPattern.id) ?? [];
+        const x = playheadX + (cumUnits[i] - playheadUnits) * baseBarWidth;
         const isCurrent = !snap.isCountIn && i === snap.currentBarIndex;
         const inLoop = loop !== null && i >= loop.startBar && i <= loop.endBar;
 
@@ -310,7 +376,7 @@ export function ChordHighwayCanvas({
         }
 
         // Beat vertical ticks
-        const beats = pattern.beatsPerBar;
+        const beats = barPattern.beatsPerBar;
         for (let b = 1; b < beats; b++) {
           const bx = x + (b / beats) * barWidth;
           ctx.strokeStyle = palette.border;
@@ -344,12 +410,12 @@ export function ChordHighwayCanvas({
         }
 
         // Strumming arrows placed at exact musical time offset inside bar (matches swing/shuffle!)
-        const stepCount = pattern.steps.length;
+        const stepCount = barPattern.steps.length;
         const arrowY = topY + boxH - 20;
         const innerPadX = 14;
         const usableW = barWidth - innerPadX * 2;
         for (let s = 0; s < stepCount; s++) {
-          const act = pattern.steps[s];
+          const act = barPattern.steps[s];
           if (act === '-') continue;
           const normPos = stepPositions[s] ?? s / stepCount;
           const sx = x + innerPadX + normPos * usableW;
@@ -436,7 +502,8 @@ export function ChordHighwayCanvas({
     engine,
     measures,
     pattern,
-    stepPositions,
+    measureGeometry,
+    stepOffsetsByPattern,
     transposedChordMap,
     loop,
     theme,
