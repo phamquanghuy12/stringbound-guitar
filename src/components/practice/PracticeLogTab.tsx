@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Microphone, MusicNotes, Trash } from '@phosphor-icons/react';
 import { CHORDS } from '../../data/chords';
-import { getAnySongById, getSongRoutePath } from '../../data/songs';
+import { getAnySongById } from '../../data/songLookup';
+import { getSongRoutePath } from '../../data/songs';
 import {
   analyzeChordDiagnostics,
   buildOmcDrillRecommendations,

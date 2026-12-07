@@ -44,7 +44,7 @@ import { CHORD_MAP } from '../data/chords';
 import { isJustinReSongId } from '../data/justinReSongs';
 import { getBuiltInSongLyrics } from '../data/songLyrics';
 import { getBuiltInYouTubeTrack } from '../data/songYouTubeTracks';
-import { getAnySongById } from '../data/songs';
+import { getAnySongById } from '../data/songLookup';
 import { getStrummingPatternById } from '../data/strummingPatterns';
 import { analyzeChordDiagnostics, flattenSongMeasures, getSongScoreHistory } from '../domain/analytics';
 import { shouldIgnoreGlobalShortcut } from '../domain/keyboardShortcuts';

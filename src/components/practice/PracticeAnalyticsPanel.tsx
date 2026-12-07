@@ -11,7 +11,8 @@ import {
   MusicNotes,
 } from '@phosphor-icons/react';
 import { getRiffById } from '../../data/riffs';
-import { getAnySongById, getSongRoutePath } from '../../data/songs';
+import { getAnySongById } from '../../data/songLookup';
+import { getSongRoutePath } from '../../data/songs';
 import {
   addDaysISO,
   formatDurationCompact,

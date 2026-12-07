@@ -7,7 +7,8 @@ import {
   getJustinReSongById,
   isJustinReSongId,
 } from './justinReSongs';
-import { SONGS, SONG_MAP, getAnySongById, getSongRoutePath } from './songs';
+import { SONGS, SONG_MAP, getSongRoutePath } from './songs';
+import { getAnySongById } from './songLookup';
 import { STRUMMING_PATTERN_MAP } from './strummingPatterns';
 import { flattenSongMeasures } from '../domain/analytics';
 import { resolveSongLyrics } from '../domain/lyrics';
