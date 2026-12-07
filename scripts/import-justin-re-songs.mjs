@@ -329,9 +329,11 @@ const NON_GENRE_TAGS = new Set([
 function extractGenres(tags, fallbackStyle) {
   const unique = new Set();
   for (const raw of tags || []) {
-    const clean = (GENRE_ALIASES[raw] ?? raw).trim();
-    if (!clean || NON_GENRE_TAGS.has(clean) || /^Module\b/i.test(clean)) continue;
-    unique.add(clean);
+    for (const part of String(raw).split('|')) {
+      const clean = (GENRE_ALIASES[part] ?? part).trim();
+      if (!clean || NON_GENRE_TAGS.has(clean) || /^Module\b/i.test(clean)) continue;
+      unique.add(clean);
+    }
   }
   if (unique.size === 0 && fallbackStyle) {
     unique.add(fallbackStyle);

@@ -248,16 +248,6 @@ function generateChordsAndCollections() {
     const { canonical, isVariant } = canonicalBaseName(rawSym);
     if (!isVariant) continue;
 
-    if (!alternateVoicingsMap[canonical]) alternateVoicingsMap[canonical] = [];
-    alternateVoicingsMap[canonical].push({
-      id: rawSym,
-      frets: shape.frets,
-      fingers: shape.fingers,
-      baseFret: shape.baseFret,
-      ...(shape.barres ? { barres: shape.barres } : {}),
-      labelVi: rawSym === 'Emin7' ? 'Thế 1 ngón tối giản (Emin7)' : `Biến thể ${rawSym}`,
-    });
-
     aliasMap[rawSym] = canonical;
     // Also support LP ordering X/Bass-varN <-> XML ordering X-varN/Bass
     const slashVar = rawSym.match(/^([^-]+)-(var\d+)\/(.+)$/);
@@ -265,6 +255,19 @@ function generateChordsAndCollections() {
       const altKey = `${slashVar[1]}/${slashVar[3]}-${slashVar[2]}`;
       aliasMap[altKey] = canonical;
     }
+
+    // A7sus4-var1 was promoted to canonical A7sus4, so skip duplicating it in alternateVoicings
+    if (rawSym === 'A7sus4-var1') continue;
+
+    if (!alternateVoicingsMap[canonical]) alternateVoicingsMap[canonical] = [];
+    alternateVoicingsMap[canonical].push({
+      id: rawSym,
+      frets: shape.frets,
+      fingers: shape.fingers,
+      baseFret: shape.baseFret,
+      ...(shape.barres ? { barres: shape.barres } : {}),
+      labelVi: rawSym === 'Emin7' ? 'Biến thể XML (Emin7)' : `Biến thể ${rawSym}`,
+    });
   }
 
   // Attach alternateVoicings to extendedChords

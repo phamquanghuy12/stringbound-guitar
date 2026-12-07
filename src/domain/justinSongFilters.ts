@@ -1,3 +1,4 @@
+import { getStrummingPatternById } from '../data/strummingPatterns';
 import { evaluateSongReadiness, type SongReadiness } from './analytics';
 import type { GradeId, Song, SongStyle, TimeSignature } from './types';
 
@@ -99,8 +100,26 @@ export function filterJustinSongs(
     }
     if (artistFilter !== 'all' && item.song.artist !== artistFilter) return false;
     if (genreFilter !== 'all' && !(item.song.genres ?? []).includes(genreFilter)) return false;
-    if (tsFilter !== 'all' && item.song.timeSignature !== tsFilter) return false;
-    if (strumFilter !== 'all' && item.song.strummingPatternId !== strumFilter) return false;
+    if (tsFilter !== 'all') {
+      const matchesMeter =
+        item.song.timeSignature === tsFilter ||
+        item.song.sections.some((sec) =>
+          sec.measures.some(
+            (m) =>
+              m.strummingPatternId !== undefined &&
+              getStrummingPatternById(m.strummingPatternId).timeSignature === tsFilter,
+          ),
+        );
+      if (!matchesMeter) return false;
+    }
+    if (strumFilter !== 'all') {
+      const matchesStrum =
+        item.song.strummingPatternId === strumFilter ||
+        item.song.sections.some((sec) =>
+          sec.measures.some((m) => m.strummingPatternId === strumFilter),
+        );
+      if (!matchesStrum) return false;
+    }
     if (filters.style !== 'all' && item.song.style !== filters.style) return false;
     if (q) {
       const hay = [

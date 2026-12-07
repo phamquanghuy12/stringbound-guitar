@@ -28,6 +28,9 @@ describe('expanded MusicXML chord catalog & chord collections', () => {
     expect(getChordById('D-var1/F#')?.id).toBe('D/F#');
     expect(getChordById('toString')).toBeUndefined();
     expect(getChordById('__proto__')).toBeUndefined();
+    const a7s4 = getChordById('A7sus4');
+    expect(a7s4?.alternateVoicings?.some((v) => v.id === 'A7sus4-var1')).toBe(false);
+    expect(a7s4?.alternateVoicings?.some((v) => v.id === 'A7sus4-var2')).toBe(true);
   });
 
   it('imports all 22+ JustinGuitar chord collections with resolvable chordIds', () => {

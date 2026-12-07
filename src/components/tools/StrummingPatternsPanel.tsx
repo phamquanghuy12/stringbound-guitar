@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MagnifyingGlass, Metronome, MusicNotes, Pause, Play } from '@phosphor-icons/react';
-import { CHORDS } from '../../data/chords';
+import { CORE_CHORDS } from '../../data/chords';
 import { STRUMMING_PATTERNS } from '../../data/strummingPatterns';
 import { TIME_SIGNATURES } from '../../data/timeSignatures';
 import { useMetronomeEngine } from '../../hooks/useMetronomeEngine';
@@ -19,7 +19,6 @@ export function StrummingPatternsPanel() {
   const [bpm, setBpm] = useState(84);
   const [demoChordId, setDemoChordId] = useState<string>('G');
   const [activePatternId, setActivePatternId] = useState<string>('strum-8-1');
-  const [isUserPlaying, setIsUserPlaying] = useState(false);
 
   const { isPlaying, activeStep, start, stop } = useMetronomeEngine({
     bpm,
@@ -32,11 +31,9 @@ export function StrummingPatternsPanel() {
   const handleTogglePatternPreview = (pid: string) => {
     if (activePatternId === pid && isPlaying) {
       stop();
-      setIsUserPlaying(false);
       return;
     }
     setActivePatternId(pid);
-    setIsUserPlaying(true);
     if (!isPlaying) {
       void start(pid);
     }
@@ -85,10 +82,7 @@ export function StrummingPatternsPanel() {
           {isPlaying && (
             <button
               type="button"
-              onClick={() => {
-                stop();
-                setIsUserPlaying(false);
-              }}
+              onClick={stop}
               className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 text-xs font-bold text-[var(--accent-on-primary)]"
             >
               <Pause size={15} weight="fill" aria-hidden="true" />
@@ -145,7 +139,7 @@ export function StrummingPatternsPanel() {
               className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold"
             >
               <option value="">Chỉ quạt câm (Mute)</option>
-              {CHORDS.slice(0, 38).map((c) => (
+              {CORE_CHORDS.map((c) => (
                 <option key={c.id} value={c.id}>
                   Hợp âm thử: {c.symbol}
                 </option>
@@ -193,7 +187,7 @@ export function StrummingPatternsPanel() {
       {/* Pattern Cards */}
       <div className="grid gap-4 lg:grid-cols-2">
         {filtered.map((p) => {
-          const isThisPlaying = isPlaying && isUserPlaying && activePatternId === p.id;
+          const isThisPlaying = isPlaying && activePatternId === p.id;
           return (
             <article
               key={p.id}

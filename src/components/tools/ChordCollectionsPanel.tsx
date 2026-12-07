@@ -133,20 +133,44 @@ export function ChordCollectionsPanel() {
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                 {resolvedItems.map(({ rawId, chord }) => {
                   const isKnown = knownChordIds.includes(chord.id);
+                  const flippedVariant = rawId.replace(/^([^-]+)\/(.+)-(var\d+)$/, '$1-$3/$2');
+                  const matchedVoicing =
+                    rawId !== chord.id
+                      ? chord.alternateVoicings?.find(
+                          (v) => v.id === rawId || v.id === flippedVariant,
+                        )
+                      : undefined;
+                  const displayedChord = matchedVoicing
+                    ? {
+                        ...chord,
+                        frets: matchedVoicing.frets,
+                        fingers: matchedVoicing.fingers,
+                        baseFret: matchedVoicing.baseFret,
+                        barres: matchedVoicing.barres,
+                      }
+                    : chord;
+                  const toolsHref = matchedVoicing
+                    ? `/tools?tab=chords&chord=${encodeURIComponent(chord.id)}&voicing=${encodeURIComponent(matchedVoicing.id)}`
+                    : `/tools?tab=chords&chord=${encodeURIComponent(chord.id)}`;
                   return (
                     <div
                       key={`${col.id}-${rawId}`}
                       className="flex flex-col items-center justify-between gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-2"
                     >
                       <Link
-                        to={`/tools?tab=chords&chord=${encodeURIComponent(chord.id)}`}
+                        to={toolsHref}
                         className="flex flex-col items-center no-underline"
-                        title={`Xem chi tiết ${chord.symbol} trên cần đàn`}
+                        title={`Xem chi tiết ${rawId} trên cần đàn`}
                       >
                         <span className="font-mono-num text-xs font-extrabold text-[var(--text-primary)]">
                           {rawId}
                         </span>
-                        <ChordDiagram chord={chord} size="sm" leftHanded={leftHanded} />
+                        <ChordDiagram
+                          chord={displayedChord}
+                          size="sm"
+                          leftHanded={leftHanded}
+                          showTitle={false}
+                        />
                       </Link>
 
                       <div className="flex w-full items-center justify-between gap-1">
@@ -155,21 +179,22 @@ export function ChordCollectionsPanel() {
                           onClick={() => void toggleKnownChord(chord.id)}
                           aria-pressed={isKnown}
                           title={isKnown ? 'Bỏ đánh dấu đã biết' : 'Đánh dấu đã biết hợp âm này'}
-                          className={`inline-flex min-h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded px-1.5 text-[10px] font-bold ${
+                          className={`inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1 rounded px-1.5 text-[11px] font-bold ${
                             isKnown
                               ? 'bg-[var(--status-intune-soft)] text-[var(--status-intune)]'
                               : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]'
                           }`}
                         >
-                          <CheckCircle size={12} weight={isKnown ? 'fill' : 'regular'} aria-hidden="true" />
+                          <CheckCircle size={13} weight={isKnown ? 'fill' : 'regular'} aria-hidden="true" />
                           <span>{isKnown ? 'Đã biết' : 'Đánh dấu'}</span>
                         </button>
                         <Link
                           to={`/song?q=${encodeURIComponent(chord.id)}`}
+                          aria-label={`Tìm bài hát có hợp âm ${chord.symbol}`}
                           title={`Tìm bài có hợp âm ${chord.symbol}`}
-                          className="inline-flex min-h-7 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-[10px] font-bold text-[var(--accent-primary)] no-underline hover:border-[var(--accent-primary)]"
+                          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-bold text-[var(--accent-primary)] no-underline hover:border-[var(--accent-primary)]"
                         >
-                          <MusicNotes size={12} aria-hidden="true" />
+                          <MusicNotes size={14} aria-hidden="true" />
                         </Link>
                       </div>
                     </div>

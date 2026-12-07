@@ -62,8 +62,16 @@ export function useMetronomeEngine({
           playStrumAudio,
         });
       }
-      await engine.start();
-      setIsPlaying(true);
+      try {
+        await engine.start();
+        if (engine.running) {
+          setIsPlaying(true);
+        } else {
+          setIsPlaying(false);
+        }
+      } catch {
+        setIsPlaying(false);
+      }
     },
     [bpm, chordId, accentBeatOne, playStrumAudio],
   );

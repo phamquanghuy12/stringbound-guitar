@@ -45,7 +45,11 @@ export class MetronomeEngine {
   }): void {
     if (options.bpm !== undefined) this.bpm = Math.max(40, Math.min(220, Math.round(options.bpm)));
     if (options.patternId !== undefined) {
-      this.pattern = getStrummingPatternById(options.patternId);
+      const nextPattern = getStrummingPatternById(options.patternId);
+      if (nextPattern.id !== this.pattern.id) {
+        this.stepIndex = 0;
+      }
+      this.pattern = nextPattern;
       if (this.stepIndex >= this.pattern.steps.length) this.stepIndex = 0;
     }
     if (options.chordId !== undefined) this.chordId = options.chordId;
@@ -94,7 +98,9 @@ export class MetronomeEngine {
       const currentStep = this.stepIndex;
       const isBeat = currentStep % this.pattern.subdivision === 0;
       const beatIndex = Math.floor(currentStep / this.pattern.subdivision);
-      const isAccent = this.accentBeatOne && beatIndex === 0 && isBeat;
+      const isSecondaryMeterAccent =
+        (this.pattern.beatsPerBar === 5 || this.pattern.beatsPerBar === 6) && beatIndex === 3;
+      const isAccent = this.accentBeatOne && isBeat && (beatIndex === 0 || isSecondaryMeterAccent);
 
       if (isBeat) {
         playMetronomeClick(when, isAccent, 0.55);

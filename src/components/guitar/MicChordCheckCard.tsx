@@ -5,7 +5,7 @@ import {
   matchChordFromDbSpectrum,
   StableChordDetector,
 } from '../../audio/dsp/chromagramChord';
-import { CHORD_MAP } from '../../data/chords';
+import { getChordById } from '../../data/chords';
 import { useMicStream } from '../../hooks/useMicStream';
 
 interface MicChordCheckCardProps {
@@ -22,8 +22,8 @@ export function MicChordCheckCard({ chordIds }: MicChordCheckCardProps) {
   const templates = useMemo(() => {
     const poolIds = Array.from(new Set([...chordIds, 'A', 'D', 'E', 'G', 'C', 'Am', 'Em']));
     return poolIds
-      .map((id) => CHORD_MAP[id])
-      .filter(Boolean)
+      .map((id) => getChordById(id))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c))
       .map((c) => buildChordTemplate(c));
   }, [chordIds]);
 

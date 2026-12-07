@@ -10,7 +10,7 @@ import {
   Plus,
   Trash,
 } from '@phosphor-icons/react';
-import { CHORD_MAP } from '../data/chords';
+import { getChordById } from '../data/chords';
 import { getRiffById, RIFFS } from '../data/riffs';
 import { SONGS } from '../data/songs';
 import { STRUMMING_PATTERNS } from '../data/strummingPatterns';
@@ -64,13 +64,13 @@ export function PracticePage() {
 
   const urlChordA = searchParams.get('a');
   const urlChordB = searchParams.get('b');
-  const validOmcA = urlChordA && CHORD_MAP[urlChordA] ? urlChordA : undefined;
-  const effectiveDefaultA = validOmcA ?? 'A';
-  const validOmcB =
-    urlChordB && CHORD_MAP[urlChordB] && urlChordB !== effectiveDefaultA ? urlChordB : undefined;
+  const resolvedOmcA = urlChordA ? getChordById(urlChordA)?.id : undefined;
+  const effectiveDefaultA = resolvedOmcA ?? 'A';
+  const resolvedOmcB = urlChordB ? getChordById(urlChordB)?.id : undefined;
+  const validOmcA = resolvedOmcA;
+  const validOmcB = resolvedOmcB && resolvedOmcB !== effectiveDefaultA ? resolvedOmcB : undefined;
   const urlPerfectChord = searchParams.get('chord');
-  const validPerfectChord =
-    urlPerfectChord && CHORD_MAP[urlPerfectChord] ? urlPerfectChord : undefined;
+  const validPerfectChord = urlPerfectChord ? getChordById(urlPerfectChord)?.id : undefined;
 
   const activeSession = useRoutineSessionStore((s) => s.activeRoutine);
   const currentItem = useRoutineSessionStore(getActiveRoutineItem);

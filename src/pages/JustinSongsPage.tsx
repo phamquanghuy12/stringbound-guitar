@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FunnelX, MagnifyingGlass, MusicNotes, Playlist, Star } from '@phosphor-icons/react';
 import { LESSONS, MODULES, MODULE_MAP, getModuleBadgeLabel } from '../data/curriculum';
+import { JUSTIN_RE_SONG_INDEX } from '../data/justinReSongIndex';
 import { loadJustinReSongs } from '../data/justinSongsLoader';
-import { getStrummingPatternById } from '../data/strummingPatterns';
+import { STRUMMING_PATTERN_MAP, getStrummingPatternById } from '../data/strummingPatterns';
+import { TIME_SIGNATURES, TIME_SIGNATURE_MAP } from '../data/timeSignatures';
 import type { Song, TimeSignature } from '../domain/types';
 import {
   summarizeBestScoresBySong,
@@ -84,9 +86,7 @@ export function JustinSongsPage() {
   const justinGenres = useMemo(() => extractJustinGenres(justinSongs), [justinSongs]);
   const validJustinGenres = useMemo(() => new Set(justinGenres), [justinGenres]);
   const justinMeters = useMemo(() => extractJustinTimeSignatures(justinSongs), [justinSongs]);
-  const validJustinMeters = useMemo(() => new Set<string>(justinMeters), [justinMeters]);
   const justinStrumIds = useMemo(() => extractJustinStrummingPatternIds(justinSongs), [justinSongs]);
-  const validJustinStrumIds = useMemo(() => new Set(justinStrumIds), [justinStrumIds]);
 
   const rawReadiness = searchParams.get('readiness') ?? 'all';
   const readinessFilter: 'all' | 'ready' | 'missing-one' =
@@ -109,10 +109,16 @@ export function JustinSongsPage() {
   const genreFilter = rawGenre && validJustinGenres.has(rawGenre) ? rawGenre : 'all';
   const rawTs = searchParams.get('ts');
   const timeSignatureFilter: 'all' | TimeSignature =
-    rawTs && validJustinMeters.has(rawTs) ? (rawTs as TimeSignature) : 'all';
+    rawTs && Object.prototype.hasOwnProperty.call(TIME_SIGNATURE_MAP, rawTs)
+      ? (rawTs as TimeSignature)
+      : 'all';
   const rawStrum = searchParams.get('strum');
-  const strumFilter = rawStrum && validJustinStrumIds.has(rawStrum) ? rawStrum : 'all';
+  const strumFilter =
+    rawStrum && Object.prototype.hasOwnProperty.call(STRUMMING_PATTERN_MAP, rawStrum)
+      ? rawStrum
+      : 'all';
   const query = searchParams.get('q') ?? '';
+  const catalogTotal = justinSongs.length > 0 ? justinSongs.length : JUSTIN_RE_SONG_INDEX.length;
 
   const setFilterParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -122,7 +128,9 @@ export function JustinSongsPage() {
     if (key === 'grade' && value !== 'all') {
       const activeMod = next.get('module');
       if (activeMod) {
-        const modObj = MODULE_MAP[activeMod];
+        const modObj = Object.prototype.hasOwnProperty.call(MODULE_MAP, activeMod)
+          ? MODULE_MAP[activeMod]
+          : undefined;
         if (!modObj || modObj.grade !== Number(value)) {
           next.delete('module');
         }
@@ -185,10 +193,10 @@ export function JustinSongsPage() {
           <span>Dữ liệu JustinGuitar RE · Lọc theo Grade &amp; Module</span>
         </div>
         <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Song — Kho {justinSongs.length} bài hợp âm
+          Song — Kho {catalogTotal} bài hợp âm
         </h1>
         <p className="max-w-3xl text-sm text-[var(--text-secondary)]">
-          Nhập độc lập {justinSongs.length} bài từ <code className="font-mono-num">justin_guitar_re</code>{' '}
+          Nhập độc lập {catalogTotal} bài từ <code className="font-mono-num">justin_guitar_re</code>{' '}
           (Grade 1–3, lọc sạch hợp âm tương thích với {knownChordIds.length} hợp âm bạn đã học). Bấm mở bất kỳ bài nào để tập ngay trên Chord Highway, Grid cả bài và chấm Micro realtime.
         </p>
       </header>
@@ -356,10 +364,10 @@ export function JustinSongsPage() {
               onChange={(e) => setFilterParam('ts', e.target.value)}
               className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold text-[var(--text-primary)]"
             >
-              <option value="all">Mọi số chỉ nhịp ({justinMeters.length})</option>
-              {justinMeters.map((m) => (
-                <option key={m} value={m}>
-                  Nhịp {m}
+              <option value="all">Mọi số chỉ nhịp ({TIME_SIGNATURES.length})</option>
+              {TIME_SIGNATURES.map((ts) => (
+                <option key={ts.id} value={ts.id}>
+                  Nhịp {ts.id}{justinMeters.includes(ts.id) ? '' : ' (trong bài chuyển nhịp)'}
                 </option>
               ))}
             </select>
@@ -376,7 +384,10 @@ export function JustinSongsPage() {
               className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold text-[var(--text-primary)]"
             >
               <option value="all">Mọi điệu quạt ({justinStrumIds.length})</option>
-              {justinStrumIds.map((sid) => (
+              {(strumFilter !== 'all' && !justinStrumIds.includes(strumFilter)
+                ? [strumFilter, ...justinStrumIds]
+                : justinStrumIds
+              ).map((sid) => (
                 <option key={sid} value={sid}>
                   {getStrummingPatternById(sid).nameVi}
                 </option>

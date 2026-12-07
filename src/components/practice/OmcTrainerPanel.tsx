@@ -15,7 +15,7 @@ import {
 } from '../../audio/dsp/chromagramChord';
 import { playMetronomeClick, playRoutineChime } from '../../audio/rhythmVoice';
 import { ensureAudioReady, getAudioContext } from '../../audio/audioContext';
-import { CHORD_MAP, CHORDS } from '../../data/chords';
+import { CHORDS, getChordById } from '../../data/chords';
 import {
   analyzeChordDiagnostics,
   buildOmcDrillRecommendations,
@@ -102,8 +102,8 @@ export function OmcTrainerPanel({
 
   useWakeLock(phase === 'running' || phase === 'get-ready');
 
-  const chordA = CHORD_MAP[chordAId] ?? CHORDS[0];
-  const chordB = CHORD_MAP[chordBId] ?? CHORDS[1];
+  const chordA = getChordById(chordAId) ?? CHORDS[0];
+  const chordB = getChordById(chordBId) ?? CHORDS[1];
   const anchorHints = useMemo(() => findAnchorFingers(chordA, chordB), [chordA, chordB]);
   const anchorStrings = anchorHints.map((h) => h.stringIndex);
 

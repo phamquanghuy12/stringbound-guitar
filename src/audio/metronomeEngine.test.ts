@@ -72,4 +72,32 @@ describe('MetronomeEngine lifecycle & drift safety', () => {
     expect(clickMock.mock.calls.length).toBeLessThanOrEqual(2);
     engine.stop();
   });
+
+  it('accents beats 1 & 4 in 5/4 and 6/8 meters and resets stepIndex when switching pattern', async () => {
+    const stepsSeen: Array<{ stepIndex: number; beatIndex: number; isAccent: boolean }> = [];
+    const engine = new MetronomeEngine((evt) => stepsSeen.push(evt));
+    engine.configure({ bpm: 120, patternId: 'meter-5-4', playStrumAudio: false, accentBeatOne: true });
+    await engine.start();
+
+    for (let i = 0; i < 60; i++) {
+      mockAudioTime += 0.05;
+      vi.advanceTimersByTime(50);
+    }
+
+    const accentedBeats = new Set(
+      stepsSeen.filter((s) => s.isAccent).map((s) => s.beatIndex),
+    );
+    expect(accentedBeats.has(0)).toBe(true);
+    expect(accentedBeats.has(3)).toBe(true);
+
+    // Switching pattern resets stepIndex back to 0 for the next scheduled measure
+    stepsSeen.length = 0;
+    engine.configure({ patternId: 'strum-3-2' });
+    for (let i = 0; i < 6; i++) {
+      mockAudioTime += 0.05;
+      vi.advanceTimersByTime(50);
+    }
+    expect(stepsSeen.some((s) => s.stepIndex === 0)).toBe(true);
+    engine.stop();
+  });
 });

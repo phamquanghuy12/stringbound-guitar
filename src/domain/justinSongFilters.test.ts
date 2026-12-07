@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import rawSongsJson from '../../public/data/justin-re-songs.json?raw';
 import { JUSTIN_RE_SONG_INDEX, getJustinReSongMeta } from '../data/justinReSongIndex';
 import { getAnySongMetaById } from '../data/songLookup';
+import { getStrummingPatternById } from '../data/strummingPatterns';
 import type { Song } from '../domain/types';
 
 const JUSTIN_RE_SONGS: Song[] = JSON.parse(rawSongsJson) as Song[];
@@ -146,7 +147,16 @@ describe('justinSongFilters', () => {
     });
     expect(waltzRes.filtered.length).toBeGreaterThan(20);
     for (const item of waltzRes.filtered) {
-      expect(item.song.timeSignature).toBe('3/4');
+      const hasWaltz =
+        item.song.timeSignature === '3/4' ||
+        item.song.sections.some((sec) =>
+          sec.measures.some(
+            (m) =>
+              m.strummingPatternId !== undefined &&
+              getStrummingPatternById(m.strummingPatternId).timeSignature === '3/4',
+          ),
+        );
+      expect(hasWaltz).toBe(true);
     }
 
     const firstStrumId = strumIds[0];
@@ -171,5 +181,24 @@ describe('justinSongFilters', () => {
     const firstIndex = JUSTIN_RE_SONG_INDEX[0];
     expect(getJustinReSongMeta(firstIndex.id)?.barCount).toBeGreaterThanOrEqual(4);
     expect(getAnySongMetaById(firstIndex.id)?.titleVi).toBe(firstIndex.titleVi);
+
+    // Pipe-delimited genre tags split cleanly (e.g. 44 Blues: Traditional & Blues)
+    const genresAll = extractJustinGenres(JUSTIN_RE_SONGS);
+    expect(genresAll.some((g) => g.includes('|'))).toBe(false);
+
+    // Per-measure mixed-meter match finds songs with a 2/4 bar inside a 4/4 song
+    const mixed24 = filterJustinSongs(JUSTIN_RE_SONGS, grade1Chords, {
+      readiness: 'all',
+      grade: 'all',
+      moduleId: 'all',
+      sourceModuleTag: 'all',
+      artist: 'all',
+      genre: 'all',
+      timeSignature: '2/4',
+      strummingPatternId: 'all',
+      style: 'all',
+      query: '',
+    });
+    expect(mixed24.filtered.length).toBeGreaterThan(0);
   });
 });

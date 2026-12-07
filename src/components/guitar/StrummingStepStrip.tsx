@@ -14,9 +14,10 @@ export function StrummingStepStrip({
   highlightAccents = true,
   compact = false,
 }: StrummingStepStripProps) {
-  const iconSize = compact ? 18 : 20;
-  const xSize = compact ? 16 : 18;
-  const minColWidth = compact ? 34 : 36;
+  const iconSize = compact ? 16 : 18;
+  const xSize = compact ? 15 : 17;
+  const isWide = pattern.steps.length >= 12;
+  const minColWidth = compact ? (isWide ? 24 : 32) : isWide ? 28 : 36;
 
   return (
     <div className="overflow-x-auto">

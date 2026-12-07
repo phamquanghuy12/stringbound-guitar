@@ -82,13 +82,18 @@ export function SongPlayerPage() {
   const { songId } = useParams<{ songId: string }>();
   const location = useLocation();
   const syncSong = songId ? getAnySongById(songId) : undefined;
-  const needsAsyncResolve = Boolean(songId && !syncSong && isJustinReSongId(songId));
   const [resolvedAsyncSong, setResolvedAsyncSong] = useState<Song | undefined>(undefined);
+  const [resolvingSongId, setResolvingSongId] = useState<string | null>(null);
   const [asyncError, setAsyncError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    if (!songId || syncSong || !isJustinReSongId(songId)) return;
+    if (!songId || syncSong || !isJustinReSongId(songId)) {
+      setResolvingSongId(null);
+      return;
+    }
     let active = true;
+    setResolvingSongId(songId);
     setAsyncError(false);
     void resolveAnySongAsync(songId)
       .then((found) => {
@@ -96,17 +101,20 @@ export function SongPlayerPage() {
       })
       .catch(() => {
         if (active) setAsyncError(true);
+      })
+      .finally(() => {
+        if (active) setResolvingSongId((curr) => (curr === songId ? null : curr));
       });
     return () => {
       active = false;
     };
-  }, [songId, syncSong]);
+  }, [songId, syncSong, retryCount]);
 
   const song = syncSong ?? (resolvedAsyncSong?.id === songId ? resolvedAsyncSong : undefined);
   const fallbackFromSongRoute = location.pathname.startsWith('/song/') || location.pathname === '/song';
 
   if (!song) {
-    if (needsAsyncResolve && !asyncError) {
+    if (resolvingSongId === songId && !asyncError) {
       return (
         <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
           <div className="h-7 w-64 animate-pulse rounded bg-[var(--bg-subtle)]" />
@@ -123,12 +131,23 @@ export function SongPlayerPage() {
             : 'Bài hát bạn chọn không có trong thư viện Play-Along.'
         }
         action={
-          <Link
-            to={fallbackFromSongRoute ? '/song' : '/songs'}
-            className="inline-flex min-h-11 items-center rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-bold text-[var(--accent-on-primary)] no-underline"
-          >
-            {fallbackFromSongRoute ? 'Quay về tab Song' : 'Quay về Kho bài hát'}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {asyncError && (
+              <button
+                type="button"
+                onClick={() => setRetryCount((c) => c + 1)}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-sm font-bold text-[var(--text-primary)]"
+              >
+                Thử tải lại
+              </button>
+            )}
+            <Link
+              to={fallbackFromSongRoute ? '/song' : '/songs'}
+              className="inline-flex min-h-11 items-center rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-bold text-[var(--accent-on-primary)] no-underline"
+            >
+              {fallbackFromSongRoute ? 'Quay về tab Song' : 'Quay về Kho bài hát'}
+            </Link>
+          </div>
         }
       />
     );

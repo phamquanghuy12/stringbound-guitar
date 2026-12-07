@@ -14,7 +14,7 @@ import {
 } from '../../audio/dsp/sequentialStringCheck';
 import { detectPitchYIN } from '../../audio/dsp/yinPitch';
 import { guitarVoice } from '../../audio/guitarVoice';
-import { CHORD_MAP, CHORDS } from '../../data/chords';
+import { CHORDS, getChordById } from '../../data/chords';
 import { useMicStream } from '../../hooks/useMicStream';
 import { useAppStore } from '../../state/useAppStore';
 import { ChordDiagram } from '../guitar/ChordDiagram';
@@ -31,12 +31,13 @@ export function ChordPerfectPanel({ initialChordIds = ['A', 'D'] }: ChordPerfect
 
   const firstInitialChord = initialChordIds[0];
   useEffect(() => {
-    if (firstInitialChord && CHORD_MAP[firstInitialChord]) {
-      setSelectedId(firstInitialChord);
+    const resolved = firstInitialChord ? getChordById(firstInitialChord) : undefined;
+    if (resolved) {
+      setSelectedId(resolved.id);
     }
   }, [firstInitialChord]);
 
-  const chord = CHORD_MAP[selectedId] ?? CHORDS[0];
+  const chord = getChordById(selectedId) ?? CHORDS[0];
   const checkerRef = useRef<SequentialStringChecker>(new SequentialStringChecker(chord));
   const [snapshot, setSnapshot] = useState<SequentialCheckSnapshot>(() => checkerRef.current.getSnapshot());
 

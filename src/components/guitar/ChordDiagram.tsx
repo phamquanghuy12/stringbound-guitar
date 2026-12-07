@@ -39,19 +39,27 @@ export function ChordDiagram({
   const padRight = 18;
   const padTop = 30;
   const padBottom = 22;
-  const fretCount = 4;
+  const baseFret = chord.baseFret;
+  const maxRelFret = Math.max(
+    4,
+    ...chord.frets
+      .filter((f): f is number => typeof f === 'number' && f > 0)
+      .map((f) => f - baseFret + 1),
+  );
+  const fretCount = Math.max(4, Math.min(6, maxRelFret));
 
   const gridW = dims.width - padLeft - padRight;
-  const gridH = dims.height - padTop - padBottom;
+  const baseGridH = dims.height - padTop - padBottom;
+  const fretGap = baseGridH / 4;
+  const gridH = fretGap * fretCount;
+  const svgHeight = padTop + gridH + padBottom;
   const stringGap = gridW / 5;
-  const fretGap = gridH / fretCount;
 
   const stringX = (sIdx: number) => {
     const visualIdx = leftHanded ? 5 - sIdx : sIdx;
     return padLeft + visualIdx * stringGap;
   };
 
-  const baseFret = chord.baseFret;
   const isNut = baseFret === 1;
 
   const handlePluck = (sIdx: number) => {
@@ -94,8 +102,8 @@ export function ChordDiagram({
 
       <svg
         width={dims.width}
-        height={dims.height}
-        viewBox={`0 0 ${dims.width} ${dims.height}`}
+        height={svgHeight}
+        viewBox={`0 0 ${dims.width} ${svgHeight}`}
         role="img"
         aria-label={`Sơ đồ thế bấm hợp âm ${chord.symbol} (${chord.nameVi})`}
         className="select-none overflow-visible"
@@ -263,7 +271,7 @@ export function ChordDiagram({
               {/* String number below grid */}
               <text
                 x={x}
-                y={dims.height - 4}
+                y={svgHeight - 4}
                 textAnchor="middle"
                 fill="var(--text-secondary)"
                 fontSize={Math.max(9, dims.fontSize - 2)}

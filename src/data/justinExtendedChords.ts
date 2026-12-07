@@ -3133,27 +3133,6 @@ export const EXTENDED_CHORDS: ChordDefinition[] = [
     "tipsVi": "Bấm sát phía sau phím kim loại và kiểm tra từng dây vang rõ.",
     "alternateVoicings": [
       {
-        "id": "A7sus4-var1",
-        "frets": [
-          "x",
-          0,
-          2,
-          0,
-          3,
-          3
-        ],
-        "fingers": [
-          0,
-          0,
-          1,
-          0,
-          3,
-          4
-        ],
-        "baseFret": 1,
-        "labelVi": "Biến thể A7sus4-var1"
-      },
-      {
         "id": "A7sus4-var2",
         "frets": [
           "x",
@@ -3287,7 +3266,7 @@ export const CORE_ALTERNATE_VOICINGS: Record<string, ChordVoicing[]> = {
         4
       ],
       "baseFret": 1,
-      "labelVi": "Thế 1 ngón tối giản (Emin7)"
+      "labelVi": "Biến thể XML (Emin7)"
     }
   ],
   "G/B": [

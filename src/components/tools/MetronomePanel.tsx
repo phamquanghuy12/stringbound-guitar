@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { HandTap, Minus, Pause, Play, Plus } from '@phosphor-icons/react';
-import { CHORDS } from '../../data/chords';
+import { CHORDS, getChordById } from '../../data/chords';
 import { getStrummingPatternById, STRUMMING_PATTERNS } from '../../data/strummingPatterns';
 import { useMetronomeEngine } from '../../hooks/useMetronomeEngine';
 import { StrummingStepStrip } from '../guitar/StrummingStepStrip';
@@ -18,9 +18,10 @@ export function MetronomePanel({
   initialChordId = 'G',
   compact = false,
 }: MetronomePanelProps) {
+  const resolvedInitialChordId = initialChordId ? getChordById(initialChordId)?.id ?? '' : undefined;
   const [bpm, setBpm] = useState(initialBpm);
   const [patternId, setPatternId] = useState(initialPatternId);
-  const [chordId, setChordId] = useState<string>(initialChordId ?? '');
+  const [chordId, setChordId] = useState<string>(resolvedInitialChordId ?? '');
   const [playStrumAudio, setPlayStrumAudio] = useState(true);
   const [accentBeatOne, setAccentBeatOne] = useState(true);
 
@@ -29,8 +30,8 @@ export function MetronomePanel({
   }, [initialPatternId]);
 
   useEffect(() => {
-    if (initialChordId !== undefined) setChordId(initialChordId ?? '');
-  }, [initialChordId]);
+    if (resolvedInitialChordId !== undefined) setChordId(resolvedInitialChordId);
+  }, [resolvedInitialChordId]);
 
   const bpmRangeId = useId();
   const patternSelectId = useId();

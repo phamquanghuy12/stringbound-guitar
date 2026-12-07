@@ -50,6 +50,7 @@ export function ToolsPage() {
   const [knownFilter, setKnownFilter] = useState<'all' | 'known' | 'unknown'>('all');
   const [chordQuery, setChordQuery] = useState('');
   const rawChordParam = searchParams.get('chord');
+  const rawVoicingParam = searchParams.get('voicing');
   const [selectedChordId, setSelectedChordId] = useState(() => {
     if (rawChordParam) {
       const resolved = getChordById(rawChordParam);
@@ -57,7 +58,14 @@ export function ToolsPage() {
     }
     return 'A';
   });
-  const [selectedVoicingIdx, setSelectedVoicingIdx] = useState(-1);
+  const [selectedVoicingIdx, setSelectedVoicingIdx] = useState(() => {
+    if (rawChordParam && rawVoicingParam) {
+      const resolved = getChordById(rawChordParam);
+      const idx = resolved?.alternateVoicings?.findIndex((v) => v.id === rawVoicingParam) ?? -1;
+      return idx >= 0 ? idx : -1;
+    }
+    return -1;
+  });
   const [fretboardMode, setFretboardMode] = useState<'chord' | 'scale'>('chord');
   const [selectedScaleId, setSelectedScaleId] = useState(SCALES[0].id);
 
@@ -66,11 +74,14 @@ export function ToolsPage() {
       const resolved = getChordById(rawChordParam);
       if (resolved) {
         setSelectedChordId(resolved.id);
-        setSelectedVoicingIdx(-1);
+        const vIdx = rawVoicingParam
+          ? resolved.alternateVoicings?.findIndex((v) => v.id === rawVoicingParam) ?? -1
+          : -1;
+        setSelectedVoicingIdx(vIdx >= 0 ? vIdx : -1);
         setFretboardMode('chord');
       }
     }
-  }, [rawChordParam]);
+  }, [rawChordParam, rawVoicingParam]);
 
   const setTab = (tab: ToolsTab) => {
     setSearchParams({ tab }, { replace: true });
