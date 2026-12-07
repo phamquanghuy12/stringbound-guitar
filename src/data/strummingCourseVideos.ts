@@ -34,7 +34,16 @@ const STRUMMING_LESSON_VIDEOS: Record<string, StrummingLessonVideo> = {
   "strumming_course_grade_1_lesson_27_video": { videoId: "1079901029", secret: "1db7df3b567b8d3d05d2e3d2d901fb8396450dd1", title: "Grade 1 test! Ready to pass?", durationLabel: "3:13" },
 };
 
-/** Vimeo player embed URL (unlisted video requires the `h` hash). */
+/**
+ * Signed HLS playlist URL for direct playback (bypasses the embed player,
+ * which Vimeo blocks for some private videos). CORS is `*` on vimeocdn,
+ * so hls.js can load it from any origin.
+ */
+export function getVimeoHlsUrl(video: StrummingLessonVideo): string {
+  return `https://player.vimeo.com/external/${video.videoId}.m3u8?s=${video.secret}`;
+}
+
+/** Vimeo player embed URL (unlisted video requires the `h` hash). Fallback when HLS fails. */
 export function getVimeoEmbedUrl(video: StrummingLessonVideo, autoplay = false): string {
   const params = new URLSearchParams({ h: video.secret });
   if (autoplay) params.set("autoplay", "1");

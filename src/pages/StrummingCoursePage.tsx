@@ -11,7 +11,12 @@ import {
   VideoCamera,
 } from '@phosphor-icons/react';
 import { getStrummingCourseSongById, STRUMMING_FOUNDATIONS_COURSE } from '../data/strummingCourse';
-import { getStrummingLessonVideo, getVimeoEmbedUrl } from '../data/strummingCourseVideos';
+import {
+  getStrummingLessonVideo,
+  getVimeoEmbedUrl,
+  getVimeoHlsUrl,
+} from '../data/strummingCourseVideos';
+import { VimeoHlsPlayer } from '../components/guitar/VimeoHlsPlayer';
 import type { CourseLessonItem } from '../domain/types';
 import { useAppStore } from '../state/useAppStore';
 import { StrummingStrip } from '../components/guitar/StrummingStrip';
@@ -245,13 +250,10 @@ export function StrummingCoursePage() {
                       </span>
                     )}
                   </div>
-                  <iframe
-                    src={getVimeoEmbedUrl(lessonVideo, true)}
+                  <VimeoHlsPlayer
+                    src={getVimeoHlsUrl(lessonVideo)}
+                    fallbackEmbedSrc={getVimeoEmbedUrl(lessonVideo, true)}
                     title={item.titleVi}
-                    allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-                    allowFullScreen
-                    loading="lazy"
-                    className="aspect-video w-full rounded-xl border border-[var(--border-subtle)] bg-black"
                   />
                 </div>
               )}
