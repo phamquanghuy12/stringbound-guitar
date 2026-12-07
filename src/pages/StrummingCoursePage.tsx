@@ -8,8 +8,10 @@ import {
   MusicNotes,
   Play,
   Playlist,
+  VideoCamera,
 } from '@phosphor-icons/react';
 import { getStrummingCourseSongById, STRUMMING_FOUNDATIONS_COURSE } from '../data/strummingCourse';
+import { getStrummingLessonVideo, getVimeoEmbedUrl } from '../data/strummingCourseVideos';
 import type { CourseLessonItem } from '../domain/types';
 import { useAppStore } from '../state/useAppStore';
 import { StrummingStrip } from '../components/guitar/StrummingStrip';
@@ -21,6 +23,7 @@ export function StrummingCoursePage() {
   const [expandedPracticeId, setExpandedPracticeId] = useState<string | null>(
     'strumming_course_grade_1_lesson_10_practice',
   );
+  const [expandedVideoId, setExpandedVideoId] = useState<string | null>(null);
 
   const completedSet = useMemo(() => new Set(completedLessonIds), [completedLessonIds]);
   const course = STRUMMING_FOUNDATIONS_COURSE;
@@ -111,6 +114,8 @@ export function StrummingCoursePage() {
           const isDone = completedSet.has(item.id);
           const linkedSong = item.songId ? getStrummingCourseSongById(item.songId) : undefined;
           const isPracticeExpanded = expandedPracticeId === item.id;
+          const lessonVideo = item.type === 'video' ? getStrummingLessonVideo(item.id) : null;
+          const isVideoExpanded = expandedVideoId === item.id;
 
           return (
             <li
@@ -170,13 +175,29 @@ export function StrummingCoursePage() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   {item.type === 'video' && (
-                    <Link
-                      to="/tools?tab=metronome"
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--text-primary)] no-underline hover:border-[var(--accent-primary)]"
-                    >
-                      <Metronome size={15} aria-hidden="true" />
-                      <span>Tập với Metronome</span>
-                    </Link>
+                    <>
+                      {lessonVideo && (
+                        <button
+                          type="button"
+                          aria-expanded={isVideoExpanded}
+                          onClick={() => {
+                            setExpandedPracticeId(null);
+                            setExpandedVideoId((curr) => (curr === item.id ? null : item.id));
+                          }}
+                          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 text-xs font-bold text-[var(--accent-on-primary)] hover:bg-[var(--accent-primary-hover)]"
+                        >
+                          <Play size={14} weight="fill" aria-hidden="true" />
+                          <span>{isVideoExpanded ? 'Thu gọn video' : 'Xem bài giảng'}</span>
+                        </button>
+                      )}
+                      <Link
+                        to="/tools?tab=metronome"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--text-primary)] no-underline hover:border-[var(--accent-primary)]"
+                      >
+                        <Metronome size={15} aria-hidden="true" />
+                        <span>Tập với Metronome</span>
+                      </Link>
+                    </>
                   )}
 
                   {item.type === 'practice' && item.patternId && (
@@ -212,6 +233,28 @@ export function StrummingCoursePage() {
                   )}
                 </div>
               </div>
+
+              {item.type === 'video' && lessonVideo && isVideoExpanded && (
+                <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+                  <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <VideoCamera size={14} aria-hidden="true" />
+                    <span className="font-bold text-[var(--text-primary)]">{lessonVideo.title}</span>
+                    {(item.durationLabel ?? lessonVideo.durationLabel) && (
+                      <span className="font-mono-num">
+                        · {item.durationLabel ?? lessonVideo.durationLabel}
+                      </span>
+                    )}
+                  </div>
+                  <iframe
+                    src={getVimeoEmbedUrl(lessonVideo, true)}
+                    title={item.titleVi}
+                    allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+                    allowFullScreen
+                    loading="lazy"
+                    className="aspect-video w-full rounded-xl border border-[var(--border-subtle)] bg-black"
+                  />
+                </div>
+              )}
 
               {item.type === 'practice' && item.patternId && isPracticeExpanded && (
                 <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
