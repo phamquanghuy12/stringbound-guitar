@@ -471,18 +471,45 @@ describe('backupSchema', () => {
     longLyric.profile.customSongLyrics = { 'g1-island-sunshine': ['x'.repeat(210)] };
     expect(parseBackupJson(JSON.stringify(longLyric)).ok).toBe(false);
 
-    // 3b. Long songs up to 500 bars (e.g. 241-bar jg-re-4172) accepted; >500 rejected
+    // 3b. Long songs up to 1000 bars (e.g. 533-bar jg-re-4919) accepted; >1000 rejected
+    const sampleScoreRecord = {
+      id: 'score-long-1',
+      songId: 'jg-re-4919',
+      dateISO: '2026-12-07',
+      createdAt: 1700000000000,
+      tempoPercent: 100,
+      effectiveBpm: 112,
+      capo: 0,
+      isLoopRun: true,
+      loopRange: { startBar: 10, endBar: 533 },
+      score: 820,
+      accuracyPct: 91,
+      bestStreak: 8,
+      perfectCount: 10,
+      goodCount: 2,
+      wrongCount: 0,
+      missCount: 0,
+      totalFinalized: 12,
+      chordStats: [{ chordId: 'G', perfect: 10, good: 2, wrong: 0, miss: 0 }],
+      transitionStats: [],
+    };
     const longSongLyrics = structuredClone(VALID_BACKUP);
     longSongLyrics.profile.customSongLyrics = {
-      'jg-re-4172': Array.from({ length: 241 }, (_, i) => `Bar ${i + 1}`),
+      'jg-re-4919': Array.from({ length: 533 }, (_, i) => `Bar ${i + 1}`),
+      'jg-re-max-1000': Array.from({ length: 1000 }, (_, i) => `Bar ${i + 1}`),
     };
+    longSongLyrics.songScoreRecords = [sampleScoreRecord];
     expect(parseBackupJson(JSON.stringify(longSongLyrics)).ok).toBe(true);
 
     const overMaxLyrics = structuredClone(VALID_BACKUP);
     overMaxLyrics.profile.customSongLyrics = {
-      'jg-re-4172': Array.from({ length: 501 }, () => 'x'),
+      'jg-re-4919': Array.from({ length: 1001 }, () => 'x'),
     };
     expect(parseBackupJson(JSON.stringify(overMaxLyrics)).ok).toBe(false);
+
+    const overMaxLoop = structuredClone(VALID_BACKUP);
+    overMaxLoop.songScoreRecords = [{ ...sampleScoreRecord, loopRange: { startBar: 0, endBar: 1001 } }];
+    expect(parseBackupJson(JSON.stringify(overMaxLoop)).ok).toBe(false);
 
     // 4. Dangling activeRoutineId reconciled when routines array is provided
     const danglingActive = structuredClone(VALID_BACKUP);

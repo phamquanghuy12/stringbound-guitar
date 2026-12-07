@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 /**
- * Reproducible importer selecting 100 Grade/Module-filtered songs exclusively
- * from `/Users/vking34/Downloads/justin_guitar_re` (no copyrighted lyrics or audio URLs).
+ * Reproducible maximum-scope importer reading exclusively from
+ * `/Users/vking34/Downloads/justin_guitar_re` (ignoring /Users/vking34/Downloads/data,
+ * never importing copyrighted lyrics or Musopia .m4a audio URLs).
+ *
+ * Outputs:
+ * - public/data/justin-re-songs.json (lazy-loaded compact JSON of full Song records)
+ * - src/data/justinReSongIndex.ts (lightweight static catalog index without `sections`)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,10 +17,22 @@ const ROOT = path.resolve(__dirname, '..');
 const SOURCE_DIR = '/Users/vking34/Downloads/justin_guitar_re/songdata';
 const CATALOG_PATH = path.join(SOURCE_DIR, 'songcatalog.json');
 const CHORDS_DIR = path.join(SOURCE_DIR, 'chords');
-const OUT_PATH = path.join(ROOT, 'src/data/justinReSongs.ts');
 
-const TARGET_COUNTS = { 1: 40, 2: 35, 3: 25 };
-const ALLOWED_METERS = new Set(['4/4', '3/4', '6/8']);
+const OUT_JSON_PATH = path.join(ROOT, 'public/data/justin-re-songs.json');
+const OUT_INDEX_PATH = path.join(ROOT, 'src/data/justinReSongIndex.ts');
+const LEGACY_TS_PATH = path.join(ROOT, 'src/data/justinReSongs.ts');
+
+const SUPPORTED_METERS = new Set(['4/4', '3/4', '6/8', '2/4', '12/8', '5/4', '6/4', '3/8']);
+const METER_DEFAULT_PATTERN = {
+  '4/4': 'strum-8-1',
+  '3/4': 'strum-3-2',
+  '6/8': 'strum-6-1',
+  '2/4': 'meter-2-4',
+  '12/8': 'strum-12-0',
+  '5/4': 'meter-5-4',
+  '6/4': 'meter-6-4',
+  '3/8': 'meter-3-8',
+};
 
 const PITCH_CLASS_MAP = {
   C: 0,
@@ -36,6 +53,70 @@ const PITCH_CLASS_MAP = {
   Bb: 10,
   B: 11,
 };
+
+function extractAssignedJson(fileText, startMarker, endMarker) {
+  const start = fileText.indexOf(startMarker);
+  if (start < 0) throw new Error(`Missing marker: ${startMarker}`);
+  const from = start + startMarker.length;
+  const end = endMarker ? fileText.indexOf(endMarker, from) : fileText.lastIndexOf(';');
+  if (end < 0) throw new Error(`Missing end marker after: ${startMarker}`);
+  return JSON.parse(fileText.slice(from, end).trim());
+}
+
+function loadWebChordsAndAliases() {
+  const coreRaw = fs.readFileSync(path.join(ROOT, 'src/data/chords.ts'), 'utf8');
+  const gradeMap = new Map();
+  const re = /id:\s*'([^']+)'[\s\S]*?grade:\s*(\d)/g;
+  for (const m of coreRaw.matchAll(re)) {
+    gradeMap.set(m[1], Number(m[2]));
+  }
+
+  const extRaw = fs.readFileSync(path.join(ROOT, 'src/data/justinExtendedChords.ts'), 'utf8');
+  const extChords = extractAssignedJson(
+    extRaw,
+    'export const EXTENDED_CHORDS: ChordDefinition[] = ',
+    ';\n\nexport const CORE_ALTERNATE_VOICINGS',
+  );
+  for (const c of extChords) {
+    gradeMap.set(c.id, Number(c.grade) || 2);
+  }
+
+  const aliasObj = extractAssignedJson(
+    extRaw,
+    'export const CHORD_ALIAS_MAP: Record<string, string> = ',
+    ';\n',
+  );
+  const aliasMap = new Map(Object.entries(aliasObj));
+  return { gradeMap, aliasMap };
+}
+
+function loadWebStrummingPatterns() {
+  const coreRaw = fs.readFileSync(path.join(ROOT, 'src/data/strummingPatterns.ts'), 'utf8');
+  const map = new Map();
+  const coreRe = /id:\s*'([^']+)'[\s\S]*?timeSignature:\s*'([^']+)'/g;
+  for (const m of coreRaw.matchAll(coreRe)) {
+    map.set(m[1], m[2]);
+  }
+
+  const justinRaw = fs.readFileSync(path.join(ROOT, 'src/data/justinStrummingPatterns.ts'), 'utf8');
+  const justinList = extractAssignedJson(
+    justinRaw,
+    'export const JUSTIN_STRUMMING_PATTERNS: StrummingPattern[] = ',
+    ';\n',
+  );
+  for (const p of justinList) {
+    map.set(p.id, p.timeSignature);
+  }
+  return map;
+}
+
+function normalizeMeter(rawMeter) {
+  const m = String(rawMeter || '').trim();
+  if (m === '1/4') return '2/4';
+  if (m === '12/4' || m === '4/2') return '4/4';
+  if (SUPPORTED_METERS.has(m)) return m;
+  return '4/4';
+}
 
 function parseRootAndMinor(symbol) {
   const m = /^([A-G][#b]?)(m(?!aj))?/.exec(String(symbol || '').trim());
@@ -76,11 +157,6 @@ function diatonicFitScore(kpc, isMinor, requiredChordIds) {
   return hits;
 }
 
-/**
- * Stringbound stores `song.key` as the un-capoed chord-shape key and applies
- * `defaultCapo` upward (`transposeChordSymbol(song.key, capo)`). JustinGuitar's
- * catalog stores the concert/recording key, so derive shape key + defaultCapo.
- */
 function inferShapeKeyAndCapo(concertKeyRaw, requiredChordIds, sections) {
   const docParsed = parseRootAndMinor(concertKeyRaw);
   const firstChord = sections[0]?.measures[0]?.chordId ?? requiredChordIds[0];
@@ -139,6 +215,10 @@ function inferShapeKeyAndCapo(concertKeyRaw, requiredChordIds, sections) {
     }
   }
 
+  if (!best) {
+    return { key: String(concertKeyRaw).trim(), defaultCapo: 0, halfStepDownKey: null };
+  }
+
   const delta = (docParsed.pc - best.pc + 12) % 12;
   const defaultCapo =
     delta >= 1 && delta <= 7 && best.isMinor === docParsed.isMinor ? delta : 0;
@@ -148,16 +228,6 @@ function inferShapeKeyAndCapo(concertKeyRaw, requiredChordIds, sections) {
   return { key: best.triad, defaultCapo, halfStepDownKey };
 }
 
-function loadWebChordGrades() {
-  const raw = fs.readFileSync(path.join(ROOT, 'src/data/chords.ts'), 'utf8');
-  const map = new Map();
-  const re = /id:\s*'([^']+)'[\s\S]*?grade:\s*(\d)/g;
-  for (const m of raw.matchAll(re)) {
-    map.set(m[1], Number(m[2]));
-  }
-  return map;
-}
-
 function normalizeTitleKey(title) {
   return title
     .toLowerCase()
@@ -165,29 +235,6 @@ function normalizeTitleKey(title) {
     .replace(/\([^)]*\)/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-}
-
-function loadExistingNormalizedTitles() {
-  const songsRaw = fs.readFileSync(path.join(ROOT, 'src/data/songs.ts'), 'utf8');
-  const ytRaw = fs.readFileSync(path.join(ROOT, 'src/data/songYouTubeTracks.ts'), 'utf8');
-  const blocked = new Set();
-
-  for (const m of songsRaw.matchAll(/titleVi:\s*(['"`])([\s\S]*?)\1/g)) {
-    const clean = m[2]
-      .replace(/^\d+\.\s*/, '')
-      .replace(/\([^)]*\)/g, ' ');
-    for (const part of clean.split(/[\/·–—]/)) {
-      const k = normalizeTitleKey(part);
-      if (k.length >= 3) blocked.add(k);
-    }
-  }
-  for (const m of ytRaw.matchAll(/artistLabel:\s*(['"`])([\s\S]*?)\1/g)) {
-    const parts = m[2].split(/[—–-]/);
-    const titlePart = parts.length > 1 ? parts.slice(1).join(' ') : parts[0];
-    const k = normalizeTitleKey(titlePart);
-    if (k.length >= 3) blocked.add(k);
-  }
-  return blocked;
 }
 
 function mapModuleId(grade, chordSet, sourceModuleTag) {
@@ -205,23 +252,22 @@ function mapModuleId(grade, chordSet, sourceModuleTag) {
   }
   if (grade === 2) {
     if (['E5', 'A5', 'G5', 'C5', 'D5'].some((c) => chordSet.has(c))) return 'g2-m5';
-    if (['F', 'Am7', 'Dm7'].some((c) => chordSet.has(c))) return 'g2-m6';
+    if (['F', 'Am7', 'Dm7', 'Fmini', 'Fmaj7', 'Fmaj7/C'].some((c) => chordSet.has(c))) return 'g2-m6';
     return 'g2-m4';
   }
-  if (['Fm', 'F#m', 'Gm', 'Bm', 'B', 'C#m'].some((c) => chordSet.has(c))) return 'g3-m7';
+  if (['Fm', 'F#m', 'Gm', 'Bm', 'B', 'C#m', 'Bb', 'Eb', 'Ab'].some((c) => chordSet.has(c))) return 'g3-m7';
   return 'g3-m8';
 }
 
-function mapStrummingPatternId(timeSignature, strumCode) {
-  if (timeSignature === '3/4') return 'waltz-3-4';
-  if (timeSignature === '6/8') return 'slow-6-8';
+function resolvePlayableStrummingPattern(timeSignature, strumCode, patternMeterMap) {
   const code = String(strumCode || '').trim();
-  if (code === '1-1') return 'strum-beat-1';
-  if (code === '4-1' || code === '4-2' || code === '4-3') return 'down-quarter';
-  if (code === '8-2' || code === '8-3') return 'folk-4-4';
-  if (code === '12-0' || code === '12-1' || code === '12-2') return 'blues-shuffle';
-  if (code.startsWith('16-')) return 'pop-16th';
-  return 'old-faithful';
+  if (code && code !== 'none') {
+    const cand = code.startsWith('strum-') ? code : `strum-${code}`;
+    if (!cand.includes('none') && patternMeterMap.get(cand) === timeSignature) {
+      return cand;
+    }
+  }
+  return METER_DEFAULT_PATTERN[timeSignature] ?? 'strum-8-1';
 }
 
 function mapStyle(tags, strummingPatternId) {
@@ -293,8 +339,16 @@ function extractGenres(tags, fallbackStyle) {
   return [...unique];
 }
 
-function buildSections(bars) {
-  // Trim leading empty count-in bars
+function resolveCanonicalChord(rawName, gradeMap, aliasMap) {
+  const clean = String(rawName || '').trim();
+  if (!clean) return null;
+  if (gradeMap.has(clean)) return clean;
+  const aliased = aliasMap.get(clean);
+  if (aliased && gradeMap.has(aliased)) return aliased;
+  return null;
+}
+
+function buildSections(bars, songTimeSignature, gradeMap, aliasMap) {
   let startIdx = 0;
   while (startIdx < bars.length && (!bars[startIdx].chords || bars[startIdx].chords.length === 0)) {
     startIdx++;
@@ -305,16 +359,33 @@ function buildSections(bars) {
 
   for (let i = startIdx; i < bars.length; i++) {
     const bar = bars[i];
+    const barMeter = normalizeMeter(bar.meter || songTimeSignature);
     const chords = bar.chords || [];
     let measure = null;
 
     if (chords.length === 0) {
       if (!prevMeasure) continue;
-      measure = { ...prevMeasure };
-    } else if (chords.length === 1 || chords[0].name === chords[1].name) {
-      measure = { chordId: chords[0].name };
+      measure = { chordId: prevMeasure.chordId, ...(prevMeasure.secondChordId ? { secondChordId: prevMeasure.secondChordId } : {}) };
+    } else if (chords.length === 1) {
+      const c0 = resolveCanonicalChord(chords[0].name, gradeMap, aliasMap);
+      if (!c0) return null;
+      measure = { chordId: c0 };
+    } else if (chords.length === 2) {
+      const c0 = resolveCanonicalChord(chords[0].name, gradeMap, aliasMap);
+      const c1 = resolveCanonicalChord(chords[1].name, gradeMap, aliasMap);
+      if (!c0 || !c1) return null;
+      measure = c0 === c1 ? { chordId: c0 } : { chordId: c0, secondChordId: c1 };
     } else {
-      measure = { chordId: chords[0].name, secondChordId: chords[1].name };
+      // Compress 3+ chord bars into half-bar pair (start & midpoint)
+      const c0 = resolveCanonicalChord(chords[0].name, gradeMap, aliasMap);
+      const midIdx = Math.floor(chords.length / 2);
+      const cMid = resolveCanonicalChord(chords[midIdx].name, gradeMap, aliasMap);
+      if (!c0 || !cMid) return null;
+      measure = c0 === cMid ? { chordId: c0 } : { chordId: c0, secondChordId: cMid };
+    }
+
+    if (barMeter !== songTimeSignature) {
+      measure.strummingPatternId = METER_DEFAULT_PATTERN[barMeter] ?? 'strum-8-1';
     }
 
     prevMeasure = measure;
@@ -330,8 +401,8 @@ function buildSections(bars) {
 }
 
 function main() {
-  const chordGrades = loadWebChordGrades();
-  const blockedTitles = loadExistingNormalizedTitles();
+  const { gradeMap, aliasMap } = loadWebChordsAndAliases();
+  const patternMeterMap = loadWebStrummingPatterns();
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
 
   const artistMap = new Map();
@@ -341,66 +412,84 @@ function main() {
     }
   }
 
-  const candidates = [];
-  const seenNormalizedTitles = new Set();
+  const dedupedByKey = new Map();
+  const skippedStats = { ukuleleOrHidden: 0, missingFileOrTooShort: 0, missingChords: 0, internalDuplicate: 0 };
 
   for (const entry of catalog.songs || []) {
     const [sid, meta] = Object.entries(entry)[0];
     const tags = meta.tags || [];
-    if (tags.includes('Essential Ukulele') || tags.includes('Hidden')) continue;
+    if (tags.includes('Essential Ukulele') || tags.includes('Hidden')) {
+      skippedStats.ukuleleOrHidden++;
+      continue;
+    }
 
     const title = String(meta.title || '').trim();
     const normTitle = normalizeTitleKey(title);
-    if (!title || normTitle.length < 2 || blockedTitles.has(normTitle)) continue;
+    if (!title || normTitle.length < 1) continue;
 
-    const artist = artistMap.get(meta.primaryArtist) || 'Unknown';
-    if (artist.toLowerCase().includes('musopian')) continue;
+    const artistRaw = artistMap.get(meta.primaryArtist) || 'JustinGuitar Catalog';
+    const artist = artistRaw.toLowerCase().includes('musopian') ? 'JustinGuitar Practice' : artistRaw;
 
     const chordPath = path.join(CHORDS_DIR, `${sid}.json`);
-    if (!fs.existsSync(chordPath)) continue;
+    if (!fs.existsSync(chordPath)) {
+      skippedStats.missingFileOrTooShort++;
+      continue;
+    }
 
     const chordDoc = JSON.parse(fs.readFileSync(chordPath, 'utf8'));
     const bars = chordDoc.bars || [];
     const nonEmptyBars = bars.filter((b) => Array.isArray(b.chords) && b.chords.length > 0);
-    if (nonEmptyBars.length < 8) continue;
+    if (nonEmptyBars.length < 4) {
+      skippedStats.missingFileOrTooShort++;
+      continue;
+    }
 
-    const meters = new Set(nonEmptyBars.map((b) => b.meter));
-    if (meters.size !== 1) continue;
-    const [timeSignature] = [...meters];
-    if (!ALLOWED_METERS.has(timeSignature)) continue;
+    // Dominant normalized meter across played bars
+    const meterCounts = new Map();
+    for (const b of nonEmptyBars) {
+      const m = normalizeMeter(b.meter);
+      meterCounts.set(m, (meterCounts.get(m) || 0) + 1);
+    }
+    const timeSignature = [...meterCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '4/4';
 
-    const maxChordsPerBar = Math.max(...nonEmptyBars.map((b) => b.chords.length));
-    if (maxChordsPerBar > 2) continue;
-
-    const bpm = Math.round(Number(meta.bpm || 0));
-    if (!Number.isFinite(bpm) || bpm < 45 || bpm > 210) continue;
+    const rawBpm = Number(meta.bpm || 0);
+    const bpm = Number.isFinite(rawBpm) && rawBpm > 0 ? Math.max(40, Math.min(240, Math.round(rawBpm))) : 100;
 
     const chordSet = new Set();
-    let validChords = true;
+    let hasMissingChord = false;
     for (const b of nonEmptyBars) {
       for (const c of b.chords) {
-        if (!chordGrades.has(c.name)) {
-          validChords = false;
+        const canonical = resolveCanonicalChord(c.name, gradeMap, aliasMap);
+        if (!canonical) {
+          hasMissingChord = true;
           break;
         }
-        chordSet.add(c.name);
+        chordSet.add(canonical);
       }
-      if (!validChords) break;
+      if (hasMissingChord) break;
     }
-    if (!validChords || chordSet.size === 0) continue;
+    if (hasMissingChord || chordSet.size === 0) {
+      skippedStats.missingChords++;
+      continue;
+    }
 
-    if (seenNormalizedTitles.has(normTitle)) continue;
-    seenNormalizedTitles.add(normTitle);
-
-    const sections = buildSections(bars);
+    const sections = buildSections(bars, timeSignature, gradeMap, aliasMap);
+    if (!sections || sections.length === 0) {
+      skippedStats.missingChords++;
+      continue;
+    }
     const totalMeasures = sections.reduce((acc, s) => acc + s.measures.length, 0);
-    if (sections.length === 0 || totalMeasures < 8) continue;
+    if (totalMeasures < 4) {
+      skippedStats.missingFileOrTooShort++;
+      continue;
+    }
 
-    const grade = Math.max(...[...chordSet].map((c) => chordGrades.get(c)));
+    const rawGrade = Math.max(...[...chordSet].map((c) => gradeMap.get(c) ?? 2));
+    const grade = rawGrade === 1 || rawGrade === 2 || rawGrade === 3 ? rawGrade : 2;
     const moduleTags = tags.filter((t) => /^Module\s+\d+$/.test(t));
     const sourceModuleTag = moduleTags[0];
     const moduleId = mapModuleId(grade, chordSet, sourceModuleTag);
-    const strummingPatternId = mapStrummingPatternId(timeSignature, meta.strum);
+    const strummingPatternId = resolvePlayableStrummingPattern(timeSignature, meta.strum, patternMeterMap);
     const style = mapStyle(tags, strummingPatternId);
     const genres = extractGenres(tags, style);
 
@@ -434,88 +523,97 @@ function main() {
     const score =
       (sourceModuleTag ? 1000 : 0) +
       (hasNamedParts ? 200 : 0) +
-      (totalMeasures >= 24 && totalMeasures <= 110 ? 100 : 0) +
+      Math.min(100, totalMeasures) +
       (chordSet.size >= 3 ? 20 : 0);
 
-    candidates.push({
-      score,
-      sid,
-      song: {
-        id: `jg-re-${sid}`,
-        titleVi: title,
-        subtitleVi: `${artist} · ${sourceModuleTag ?? `Grade ${grade}`} · ${totalMeasures} ô nhịp`,
-        artist,
-        genres,
-        ...(sourceModuleTag ? { sourceModuleTag } : {}),
-        grade,
-        moduleId,
-        style,
-        bpm,
-        timeSignature,
-        key,
-        defaultCapo,
-        strummingPatternId,
-        requiredChordIds,
-        tipVi: `Bài nhập từ justin_guitar_re (${artist}${sourceModuleTag ? ` · ${sourceModuleTag}` : ''}). Chú ý vòng hợp âm ${requiredChordIds.join(' – ')} ở nhịp ${timeSignature}, ${bpm} BPM.${capoTip}`,
-        sections,
-      },
-    });
-  }
+    const songObj = {
+      id: `jg-re-${sid}`,
+      titleVi: title,
+      subtitleVi: `${artist} · ${sourceModuleTag ?? `Grade ${grade}`} · ${totalMeasures} ô nhịp`,
+      artist,
+      genres,
+      ...(sourceModuleTag ? { sourceModuleTag } : {}),
+      grade,
+      moduleId,
+      style,
+      bpm,
+      timeSignature,
+      key,
+      defaultCapo,
+      strummingPatternId,
+      requiredChordIds,
+      tipVi: `Bài nhập từ justin_guitar_re (${artist}${sourceModuleTag ? ` · ${sourceModuleTag}` : ''}). Chú ý vòng hợp âm ${requiredChordIds.join(' – ')} ở nhịp ${timeSignature}, ${bpm} BPM.${capoTip}`,
+      sections,
+    };
 
-  const selected = [];
-  for (const grade of [1, 2, 3]) {
-    const byGrade = candidates
-      .filter((c) => c.song.grade === grade)
-      .sort((a, b) => b.score - a.score || a.song.titleVi.localeCompare(b.song.titleVi));
-
-    // Spread module picks cleanly when filling quota
-    const picks = byGrade.slice(0, TARGET_COUNTS[grade]).map((c) => c.song);
-    if (picks.length < TARGET_COUNTS[grade]) {
-      throw new Error(`Grade ${grade} only had ${picks.length} candidates, expected ${TARGET_COUNTS[grade]}`);
+    const dedupeKey = `${normTitle}|${artist.toLowerCase()}`;
+    const prev = dedupedByKey.get(dedupeKey);
+    if (prev) {
+      skippedStats.internalDuplicate++;
+      if (score > prev.score) {
+        dedupedByKey.set(dedupeKey, { score, song: songObj, barCount: totalMeasures });
+      }
+    } else {
+      dedupedByKey.set(dedupeKey, { score, song: songObj, barCount: totalMeasures });
     }
-    selected.push(...picks);
   }
 
-  selected.sort(
+  const allEntries = [...dedupedByKey.values()];
+  allEntries.sort(
     (a, b) =>
-      a.grade - b.grade ||
-      (a.moduleId || '').localeCompare(b.moduleId || '') ||
-      a.titleVi.localeCompare(b.titleVi),
+      a.song.grade - b.song.grade ||
+      (a.song.moduleId || '').localeCompare(b.song.moduleId || '') ||
+      a.song.titleVi.localeCompare(b.song.titleVi),
   );
 
-  const fileBanner = `import type { Song } from '../domain/types';
+  const selectedSongs = allEntries.map((e) => e.song);
+  const indexEntries = allEntries.map(({ song, barCount }) => {
+    const { sections: _sections, ...metaOnly } = song;
+    return { ...metaOnly, barCount };
+  });
+
+  fs.mkdirSync(path.dirname(OUT_JSON_PATH), { recursive: true });
+  fs.writeFileSync(OUT_JSON_PATH, JSON.stringify(selectedSongs), 'utf8');
+
+  const indexBanner = `import type { SongCatalogIndexEntry } from '../domain/types';
 
 /**
- * 100 Grade/Module-filtered Play-Along songs imported exclusively from
- * /Users/vking34/Downloads/justin_guitar_re (no copyrighted lyrics or audio URLs).
+ * Lightweight static catalog index (~${indexEntries.length} songs) without measure arrays.
+ * Full song arrangements live in lazy-loaded public/data/justin-re-songs.json.
  * Regenerate via: node scripts/import-justin-re-songs.mjs
  */
-export const JUSTIN_RE_SONGS: Song[] = ${JSON.stringify(selected, null, 2)};
+export const JUSTIN_RE_SONG_INDEX: SongCatalogIndexEntry[] = JSON.parse(
+  ${JSON.stringify(JSON.stringify(indexEntries))}
+) as SongCatalogIndexEntry[];
 
-export const JUSTIN_RE_SONG_MAP: Record<string, Song> = Object.fromEntries(
-  JUSTIN_RE_SONGS.map((s) => [s.id, s]),
+export const JUSTIN_RE_SONG_INDEX_MAP: Record<string, SongCatalogIndexEntry> = Object.fromEntries(
+  JUSTIN_RE_SONG_INDEX.map((s) => [s.id, s]),
 );
 
-export function getJustinReSongById(id: string): Song | undefined {
-  return Object.prototype.hasOwnProperty.call(JUSTIN_RE_SONG_MAP, id)
-    ? JUSTIN_RE_SONG_MAP[id]
+export function getJustinReSongMeta(id: string): SongCatalogIndexEntry | undefined {
+  return Object.prototype.hasOwnProperty.call(JUSTIN_RE_SONG_INDEX_MAP, id)
+    ? JUSTIN_RE_SONG_INDEX_MAP[id]
     : undefined;
 }
 
 export function isJustinReSongId(id: string): boolean {
-  return Object.prototype.hasOwnProperty.call(JUSTIN_RE_SONG_MAP, id);
+  return Object.prototype.hasOwnProperty.call(JUSTIN_RE_SONG_INDEX_MAP, id);
 }
 `;
+  fs.writeFileSync(OUT_INDEX_PATH, indexBanner, 'utf8');
 
-  fs.writeFileSync(OUT_PATH, fileBanner, 'utf8');
+  if (fs.existsSync(LEGACY_TS_PATH)) {
+    fs.unlinkSync(LEGACY_TS_PATH);
+  }
 
-  const gradeStats = selected.reduce((acc, s) => {
-    acc[s.grade] = (acc[s.grade] || 0) + 1;
+  const bytes = fs.statSync(OUT_JSON_PATH).size;
+  const meterSummary = selectedSongs.reduce((acc, s) => {
+    acc[s.timeSignature] = (acc[s.timeSignature] || 0) + 1;
     return acc;
   }, {});
-  const moduleTagCount = selected.filter((s) => s.sourceModuleTag).length;
-  console.log(`Generated ${selected.length} songs -> ${OUT_PATH}`);
-  console.log('By grade:', gradeStats, '| With Justin Module tag:', moduleTagCount);
+  console.log(`Generated ${selectedSongs.length} songs -> ${OUT_JSON_PATH} (${(bytes / 1024).toFixed(1)} KB)`);
+  console.log(`Generated static index -> ${OUT_INDEX_PATH}`);
+  console.log('By timeSignature:', meterSummary, '| Skipped:', skippedStats);
 }
 
 main();

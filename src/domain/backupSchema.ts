@@ -157,7 +157,7 @@ function sanitizeProfile(raw: unknown): UserProfile | null {
     for (const [songId, lines] of lyricsEntries) {
       if (FORBIDDEN_KEYS.has(songId)) continue;
       if (!isBoundedString(songId, MAX_ID_LEN)) return null;
-      if (!isStringArray(lines, 500, MAX_LYRIC_LINE_LENGTH)) return null;
+      if (!isStringArray(lines, 1000, MAX_LYRIC_LINE_LENGTH)) return null;
       cleanCustomLyrics[songId] = [...lines];
     }
   }
@@ -456,7 +456,7 @@ function sanitizeSongScoreRecord(raw: unknown): SongMicScoreRecord | null {
       !isFiniteNumber(raw.loopRange.endBar) ||
       raw.loopRange.startBar < 0 ||
       raw.loopRange.endBar < raw.loopRange.startBar ||
-      raw.loopRange.endBar > 500
+      raw.loopRange.endBar > 1000
     ) {
       return null;
     }

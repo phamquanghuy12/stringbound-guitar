@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { JUSTIN_RE_SONGS } from '../data/justinReSongs';
+import rawSongsJson from '../../public/data/justin-re-songs.json?raw';
+import type { Song } from '../domain/types';
+
+const JUSTIN_RE_SONGS: Song[] = JSON.parse(rawSongsJson) as Song[];
 import {
   extractJustinArtists,
   extractJustinGenres,
@@ -42,8 +45,9 @@ describe('justinSongFilters', () => {
       style: 'all',
       query: '',
     });
-    expect(allRes.filtered).toHaveLength(100);
-    expect(allRes.readyCount).toBe(40);
+    expect(allRes.filtered.length).toBe(JUSTIN_RE_SONGS.length);
+    expect(allRes.filtered.length).toBeGreaterThanOrEqual(1250);
+    expect(allRes.readyCount).toBeGreaterThan(40);
     expect(allRes.missingOneCount).toBeGreaterThan(0);
 
     const g2M6Res = filterJustinSongs(JUSTIN_RE_SONGS, grade1Chords, {

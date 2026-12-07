@@ -41,7 +41,7 @@ import type { LoopBounds } from '../audio/lookaheadScheduler';
 import { SongPlaybackEngine } from '../audio/songPlaybackEngine';
 import type { VisualTimelineSource, YouTubeSyncTimeline } from '../audio/youtubeTimeline';
 import { CHORD_MAP } from '../data/chords';
-import { isJustinReSongId } from '../data/justinReSongs';
+import { isJustinReSongId } from '../data/justinReSongIndex';
 import { getBuiltInSongLyrics } from '../data/songLyrics';
 import { getBuiltInYouTubeTrack } from '../data/songYouTubeTracks';
 import { getAnySongById } from '../data/songLookup';

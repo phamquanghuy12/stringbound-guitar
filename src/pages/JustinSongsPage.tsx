@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FunnelX, MagnifyingGlass, MusicNotes, Playlist, Star } from '@phosphor-icons/react';
 import { LESSONS, MODULES, MODULE_MAP, getModuleBadgeLabel } from '../data/curriculum';
-import { JUSTIN_RE_SONGS } from '../data/justinReSongs';
+import { loadJustinReSongs } from '../data/justinSongsLoader';
+import type { Song } from '../domain/types';
 import {
   summarizeBestScoresBySong,
   summarizeSongPlayCounts,
@@ -25,6 +26,21 @@ export function JustinSongsPage() {
   const songScoreRecords = useAppStore((s) => s.songScoreRecords);
   const songPlayEvents = useAppStore((s) => s.songPlayEvents);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [justinSongs, setJustinSongs] = useState<Song[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void loadJustinReSongs()
+      .then((songs) => {
+        if (active) setJustinSongs(songs);
+      })
+      .catch(() => {
+        // Handled with full loading/retry UI in Task 5
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const bestScoresBySong = useMemo(
     () => summarizeBestScoresBySong(songScoreRecords),
@@ -35,16 +51,16 @@ export function JustinSongsPage() {
     [songPlayEvents],
   );
   const justinModuleTags = useMemo(
-    () => extractJustinModuleTags(JUSTIN_RE_SONGS),
-    [],
+    () => extractJustinModuleTags(justinSongs),
+    [justinSongs],
   );
   const validJustinModuleTags = useMemo(
     () => new Set(justinModuleTags),
     [justinModuleTags],
   );
-  const justinArtists = useMemo(() => extractJustinArtists(JUSTIN_RE_SONGS), []);
+  const justinArtists = useMemo(() => extractJustinArtists(justinSongs), [justinSongs]);
   const validJustinArtists = useMemo(() => new Set(justinArtists), [justinArtists]);
-  const justinGenres = useMemo(() => extractJustinGenres(JUSTIN_RE_SONGS), []);
+  const justinGenres = useMemo(() => extractJustinGenres(justinSongs), [justinSongs]);
   const validJustinGenres = useMemo(() => new Set(justinGenres), [justinGenres]);
 
   const rawReadiness = searchParams.get('readiness') ?? 'all';
@@ -87,7 +103,7 @@ export function JustinSongsPage() {
 
   const { filtered, readyCount, missingOneCount } = useMemo(
     () =>
-      filterJustinSongs(JUSTIN_RE_SONGS, knownChordIds, {
+      filterJustinSongs(justinSongs, knownChordIds, {
         readiness: readinessFilter,
         grade: gradeFilter,
         moduleId: moduleFilter,
@@ -129,10 +145,10 @@ export function JustinSongsPage() {
           <span>Dữ liệu JustinGuitar RE · Lọc theo Grade &amp; Module</span>
         </div>
         <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Song — Kho {JUSTIN_RE_SONGS.length} bài hợp âm
+          Song — Kho {justinSongs.length} bài hợp âm
         </h1>
         <p className="max-w-3xl text-sm text-[var(--text-secondary)]">
-          Nhập độc lập {JUSTIN_RE_SONGS.length} bài từ <code className="font-mono-num">justin_guitar_re</code>{' '}
+          Nhập độc lập {justinSongs.length} bài từ <code className="font-mono-num">justin_guitar_re</code>{' '}
           (Grade 1–3, lọc sạch hợp âm tương thích với {knownChordIds.length} hợp âm bạn đã học). Bấm mở bất kỳ bài nào để tập ngay trên Chord Highway, Grid cả bài và chấm Micro realtime.
         </p>
       </header>
@@ -142,7 +158,7 @@ export function JustinSongsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo độ sẵn sàng hợp âm">
             {[
-              { id: 'all', label: `Tất cả (${JUSTIN_RE_SONGS.length})` },
+              { id: 'all', label: `Tất cả (${justinSongs.length})` },
               { id: 'ready', label: `Chơi được ngay (${readyCount})` },
               { id: 'missing-one', label: `Thiếu 1 hợp âm (${missingOneCount})` },
             ].map((tab) => {
@@ -172,7 +188,7 @@ export function JustinSongsPage() {
               className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
             >
               <FunnelX size={15} aria-hidden="true" />
-              <span>Xóa bộ lọc ({filtered.length}/{JUSTIN_RE_SONGS.length})</span>
+              <span>Xóa bộ lọc ({filtered.length}/{justinSongs.length})</span>
             </button>
           )}
         </div>
@@ -295,14 +311,14 @@ export function JustinSongsPage() {
       {filtered.length === 0 ? (
         <EmptyState
           title="Không có bài hát nào khớp bộ lọc"
-          description={`Hãy xóa bộ lọc hoặc tìm từ khóa khác để xem đủ ${JUSTIN_RE_SONGS.length} bài trong tab Song.`}
+          description={`Hãy xóa bộ lọc hoặc tìm từ khóa khác để xem đủ ${justinSongs.length} bài trong tab Song.`}
           action={
             <button
               type="button"
               onClick={() => setSearchParams({}, { replace: true })}
               className="min-h-11 cursor-pointer rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-bold text-[var(--accent-on-primary)]"
             >
-              Xem toàn bộ {JUSTIN_RE_SONGS.length} bài
+              Xem toàn bộ {justinSongs.length} bài
             </button>
           }
         />
