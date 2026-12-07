@@ -753,6 +753,7 @@ function SongPlayerInner({ song }: { song: Song }) {
           </h1>
           <p className="text-xs text-[var(--text-secondary)]">
             {song.artist ? `${song.artist} · ` : ''}
+            {song.genres && song.genres.length > 0 ? `${song.genres.join(', ')} · ` : ''}
             {pattern.nameVi} · Giọng gốc {song.key}
             {capo > 0 ? ` · Capo ngăn ${capo} (vang giọng ${transposeChordSymbol(song.key, capo)})` : ''}
           </p>

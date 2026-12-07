@@ -26,6 +26,11 @@ describe('justin_guitar_re 100-song catalog integrity', () => {
 
     const withSourceTag = JUSTIN_RE_SONGS.filter((s) => Boolean(s.sourceModuleTag));
     expect(withSourceTag.length).toBeGreaterThanOrEqual(30);
+
+    const uniqueGenres = new Set(JUSTIN_RE_SONGS.flatMap((s) => s.genres ?? []));
+    expect(uniqueGenres.size).toBeGreaterThanOrEqual(10);
+    expect(uniqueGenres.has('Rock')).toBe(true);
+    expect(uniqueGenres.has('Country')).toBe(true);
   });
 
   it('prevents ID collisions, guards prototype keys, and resolves shared song routes', () => {
@@ -51,6 +56,7 @@ describe('justin_guitar_re 100-song catalog integrity', () => {
   it('verifies every imported song satisfies chord, meter, strumming, module, and measure invariants', () => {
     for (const song of JUSTIN_RE_SONGS) {
       expect(song.artist?.trim().length ?? 0).toBeGreaterThan(0);
+      expect(song.genres?.length ?? 0).toBeGreaterThan(0);
       expect(song.bpm).toBeGreaterThanOrEqual(45);
       expect(song.bpm).toBeLessThanOrEqual(210);
       expect(['4/4', '3/4', '6/8']).toContain(song.timeSignature);

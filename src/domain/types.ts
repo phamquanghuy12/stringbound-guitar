@@ -130,6 +130,7 @@ export interface Song {
   titleVi: string;
   subtitleVi: string;
   artist?: string;
+  genres?: string[];
   sourceModuleTag?: string;
   grade: GradeId;
   moduleId?: string;

@@ -114,6 +114,54 @@ function mapStyle(tags, strummingPatternId) {
   return 'Folk / Acoustic';
 }
 
+const GENRE_ALIASES = {
+  Traditionnal: 'Traditional',
+  'Folk ': 'Folk',
+  'TV & movie soundtrack': 'Soundtrack',
+};
+
+const NON_GENRE_TAGS = new Set([
+  'English',
+  'Spanish',
+  'German',
+  'Finnish',
+  '2 Chords',
+  '3 Chords',
+  '4 Chords',
+  'Color Chord',
+  'Easy-To-Play',
+  'Duet',
+  'Free',
+  'Hidden',
+  'Live',
+  'Love',
+  'Power Chords',
+  'Beginner',
+  'Valentine',
+  'Christmas',
+  'Holiday',
+  '50s',
+  '60s',
+  '70s',
+  '80s',
+  '90s',
+  '00s',
+  '10s',
+]);
+
+function extractGenres(tags, fallbackStyle) {
+  const unique = new Set();
+  for (const raw of tags || []) {
+    const clean = (GENRE_ALIASES[raw] ?? raw).trim();
+    if (!clean || NON_GENRE_TAGS.has(clean) || /^Module\b/i.test(clean)) continue;
+    unique.add(clean);
+  }
+  if (unique.size === 0 && fallbackStyle) {
+    unique.add(fallbackStyle);
+  }
+  return [...unique];
+}
+
 function buildSections(bars) {
   // Trim leading empty count-in bars
   let startIdx = 0;
@@ -223,6 +271,7 @@ function main() {
     const moduleId = mapModuleId(grade, chordSet, sourceModuleTag);
     const strummingPatternId = mapStrummingPatternId(timeSignature, meta.strum);
     const style = mapStyle(tags, strummingPatternId);
+    const genres = extractGenres(tags, style);
 
     const requiredChordIds = [];
     const seenReq = new Set();
@@ -254,6 +303,7 @@ function main() {
         titleVi: title,
         subtitleVi: `${artist} · ${sourceModuleTag ?? `Grade ${grade}`} · ${totalMeasures} ô nhịp`,
         artist,
+        genres,
         ...(sourceModuleTag ? { sourceModuleTag } : {}),
         grade,
         moduleId,

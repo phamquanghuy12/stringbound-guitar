@@ -11,6 +11,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Are You Sure Hank Done It This Way",
     "subtitleVi": "Waylon Jennings · Module 1 · 87 ô nhịp",
     "artist": "Waylon Jennings",
+    "genres": [
+      "Country"
+    ],
     "sourceModuleTag": "Module 1",
     "grade": 1,
     "moduleId": "g1-m1",
@@ -299,6 +302,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Feelin' Alright",
     "subtitleVi": "Joe Cocker · Module 1 · 99 ô nhịp",
     "artist": "Joe Cocker",
+    "genres": [
+      "Soul"
+    ],
     "sourceModuleTag": "Module 1",
     "grade": 1,
     "moduleId": "g1-m1",
@@ -623,6 +629,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Mendocino",
     "subtitleVi": "The Sir Douglas Quintet · Module 1 · 88 ô nhịp",
     "artist": "The Sir Douglas Quintet",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 1",
     "grade": 1,
     "moduleId": "g1-m1",
@@ -914,6 +923,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "You Never Can Tell",
     "subtitleVi": "Chuck Berry · Module 1 · 111 ô nhịp",
     "artist": "Chuck Berry",
+    "genres": [
+      "Soundtrack",
+      "Rock 'n Roll"
+    ],
     "sourceModuleTag": "Module 1",
     "grade": 1,
     "moduleId": "g1-m1",
@@ -1274,6 +1287,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "A Little Less Talk and a Lot More Action",
     "subtitleVi": "Toby Keith · Grade 1 · 84 ô nhịp",
     "artist": "Toby Keith",
+    "genres": [
+      "Country"
+    ],
     "grade": 1,
     "moduleId": "g1-m2",
     "style": "Folk / Acoustic",
@@ -1583,6 +1599,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Achy Breaky Heart",
     "subtitleVi": "Billy Ray Cyrus · Module 2 · 104 ô nhịp",
     "artist": "Billy Ray Cyrus",
+    "genres": [
+      "Country",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -1922,6 +1942,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Chasing Cars",
     "subtitleVi": "Snow Patrol · Module 2 · 115 ô nhịp",
     "artist": "Snow Patrol",
+    "genres": [
+      "Alternative",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -2295,6 +2319,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Crossroads",
     "subtitleVi": "Cream · Module 13 · 132 ô nhịp",
     "artist": "Cream",
+    "genres": [
+      "Blues",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -2744,6 +2772,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "I AM WOMAN",
     "subtitleVi": "Emmy Meli · Module 2 · 79 ô nhịp",
     "artist": "Emmy Meli",
+    "genres": [
+      "Pop"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -3058,6 +3089,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Just Like Honey",
     "subtitleVi": "The Jesus and Mary Chain · Module 2 · 88 ô nhịp",
     "artist": "The Jesus and Mary Chain",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -3350,6 +3384,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Lay Down Sally",
     "subtitleVi": "Eric Clapton · Module 2 · 89 ô nhịp",
     "artist": "Eric Clapton",
+    "genres": [
+      "Blues",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -3645,6 +3683,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Silence Is Easy",
     "subtitleVi": "Starsailor · Module 2 · 78 ô nhịp",
     "artist": "Starsailor",
+    "genres": [
+      "Rock",
+      "Alternative"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -3906,6 +3948,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Stir It Up",
     "subtitleVi": "Bob Marley · Module 2 · 103 ô nhịp",
     "artist": "Bob Marley",
+    "genres": [
+      "Reggae"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -4294,6 +4339,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "That's All Right",
     "subtitleVi": "Elvis Presley · Module 2 · 48 ô nhịp",
     "artist": "Elvis Presley",
+    "genres": [
+      "Rock 'n Roll"
+    ],
     "sourceModuleTag": "Module 2",
     "grade": 1,
     "moduleId": "g1-m2",
@@ -4466,6 +4514,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Low",
     "subtitleVi": "Lenny Kravitz · Module 3 · 136 ô nhịp",
     "artist": "Lenny Kravitz",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 3",
     "grade": 1,
     "moduleId": "g1-m3",
@@ -4901,6 +4952,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Smoking Gun",
     "subtitleVi": "Robert Cray · Module 3 · 130 ô nhịp",
     "artist": "Robert Cray",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 3",
     "grade": 1,
     "moduleId": "g1-m3",
@@ -5333,6 +5387,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "You Don't Love Me (No No No)",
     "subtitleVi": "Dawn Penn · Module 3 · 64 ô nhịp",
     "artist": "Dawn Penn",
+    "genres": [
+      "Reggae",
+      "Pop"
+    ],
     "sourceModuleTag": "Module 3",
     "grade": 1,
     "moduleId": "g1-m3",
@@ -5553,6 +5611,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "All Your Love",
     "subtitleVi": "Gary Moore · Module 4 · 111 ô nhịp",
     "artist": "Gary Moore",
+    "genres": [
+      "Blues",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 4",
     "grade": 1,
     "moduleId": "g1-m4",
@@ -5914,6 +5976,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Bad Blood",
     "subtitleVi": "Bastille · Module 5 · 124 ô nhịp",
     "artist": "Bastille",
+    "genres": [
+      "Alternative",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 5",
     "grade": 1,
     "moduleId": "g1-m5",
@@ -6336,6 +6402,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Bleed Like Me",
     "subtitleVi": "Garbage · Grade 1 · 97 ô nhịp",
     "artist": "Garbage",
+    "genres": [
+      "Rock",
+      "Alternative"
+    ],
     "grade": 1,
     "moduleId": "g1-m5",
     "style": "Rock / Power",
@@ -6684,6 +6754,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "All Apologies",
     "subtitleVi": "Nirvana · Grade 1 · 108 ô nhịp",
     "artist": "Nirvana",
+    "genres": [
+      "Alternative",
+      "Rock"
+    ],
     "grade": 1,
     "moduleId": "g1-m6",
     "style": "Rock / Power",
@@ -7035,6 +7109,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Applaus, Applaus",
     "subtitleVi": "Sportfreunde Stiller · Grade 1 · 70 ô nhịp",
     "artist": "Sportfreunde Stiller",
+    "genres": [
+      "Rock",
+      "Alternative"
+    ],
     "grade": 1,
     "moduleId": "g1-m6",
     "style": "Rock / Power",
@@ -7347,6 +7425,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Atmosphere",
     "subtitleVi": "Joy Division · Grade 1 · 106 ô nhịp",
     "artist": "Joy Division",
+    "genres": [
+      "Rock"
+    ],
     "grade": 1,
     "moduleId": "g1-m6",
     "style": "Rock / Power",
@@ -7692,6 +7773,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Blame the Vain",
     "subtitleVi": "Dwight Yoakam · Grade 1 · 98 ô nhịp",
     "artist": "Dwight Yoakam",
+    "genres": [
+      "Country"
+    ],
     "grade": 1,
     "moduleId": "g1-m6",
     "style": "Folk / Acoustic",
@@ -8014,6 +8098,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Blown Away",
     "subtitleVi": "Carrie Underwood · Module 6 · 133 ô nhịp",
     "artist": "Carrie Underwood",
+    "genres": [
+      "Country"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -8441,6 +8528,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Born To Be Wild",
     "subtitleVi": "Steppenwolf · Module 6 · 128 ô nhịp",
     "artist": "Steppenwolf",
+    "genres": [
+      "Hard/Metal",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -8866,6 +8957,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Cool Kids",
     "subtitleVi": "Echosmith · Module 8 · 129 ô nhịp",
     "artist": "Echosmith",
+    "genres": [
+      "Pop"
+    ],
     "sourceModuleTag": "Module 8",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -9282,6 +9376,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Every Rose Has Its Thorn",
     "subtitleVi": "Poison · Module 8 · 72 ô nhịp",
     "artist": "Poison",
+    "genres": [
+      "Rock",
+      "Hard/Metal"
+    ],
     "sourceModuleTag": "Module 8",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -9546,6 +9644,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Last Kiss",
     "subtitleVi": "Pearl Jam · Module 6 · 87 ô nhịp",
     "artist": "Pearl Jam",
+    "genres": [
+      "Alternative",
+      "Punk/Grunge"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -9836,6 +9938,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Laura Palmer",
     "subtitleVi": "Bastille · Module 6 · 102 ô nhịp",
     "artist": "Bastille",
+    "genres": [
+      "Alternative",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -10171,6 +10277,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Little Lion Man",
     "subtitleVi": "Mumford & Sons · Module 6 · 135 ô nhịp",
     "artist": "Mumford & Sons",
+    "genres": [
+      "Folk"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -10618,6 +10727,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Lively Up Yourself",
     "subtitleVi": "Bob Marley · Module 6 · 167 ô nhịp",
     "artist": "Bob Marley",
+    "genres": [
+      "Reggae"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -11151,6 +11263,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Mad World",
     "subtitleVi": "Tears for Fears · Module 6 · 101 ô nhịp",
     "artist": "Tears for Fears",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -11483,6 +11598,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Viva La Vida",
     "subtitleVi": "Coldplay · Module 8 · 144 ô nhịp",
     "artist": "Coldplay",
+    "genres": [
+      "Alternative",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 8",
     "grade": 1,
     "moduleId": "g1-m6",
@@ -11944,6 +12063,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "500 Miles",
     "subtitleVi": "Peter, Paul and Mary · Grade 1 · 65 ô nhịp",
     "artist": "Peter, Paul and Mary",
+    "genres": [
+      "Pop"
+    ],
     "grade": 1,
     "moduleId": "g1-m7",
     "style": "Pop Ballad",
@@ -12168,6 +12290,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "All I Can Do Is Write About It",
     "subtitleVi": "Lynyrd Skynyrd · Grade 1 · 79 ô nhịp",
     "artist": "Lynyrd Skynyrd",
+    "genres": [
+      "Country",
+      "Rock"
+    ],
     "grade": 1,
     "moduleId": "g1-m7",
     "style": "Rock / Power",
@@ -12520,6 +12646,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "All You Wanted",
     "subtitleVi": "Michelle Branch · Grade 1 · 84 ô nhịp",
     "artist": "Michelle Branch",
+    "genres": [
+      "Pop",
+      "Rock"
+    ],
     "grade": 1,
     "moduleId": "g1-m7",
     "style": "Rock / Power",
@@ -12909,6 +13039,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "And It Stoned Me",
     "subtitleVi": "Van Morrison · Grade 1 · 84 ô nhịp",
     "artist": "Van Morrison",
+    "genres": [
+      "Soul"
+    ],
     "grade": 1,
     "moduleId": "g1-m7",
     "style": "Pop Ballad",
@@ -13266,6 +13399,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Behind These Hazel Eyes",
     "subtitleVi": "Kelly Clarkson · Grade 1 · 74 ô nhịp",
     "artist": "Kelly Clarkson",
+    "genres": [
+      "Pop",
+      "Rock"
+    ],
     "grade": 1,
     "moduleId": "g1-m7",
     "style": "Rock / Power",
@@ -13601,6 +13738,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Wish You Were Here",
     "subtitleVi": "Pink Floyd · Module 6 · 83 ô nhịp",
     "artist": "Pink Floyd",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 6",
     "grade": 1,
     "moduleId": "g1-m7",
@@ -13881,6 +14021,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "A Dios le Pido",
     "subtitleVi": "Juanes · Grade 2 · 81 ô nhịp",
     "artist": "Juanes",
+    "genres": [
+      "Pop",
+      "Latin Music"
+    ],
     "grade": 2,
     "moduleId": "g2-m4",
     "style": "Pop Ballad",
@@ -14207,6 +14351,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Angel From Montgomery",
     "subtitleVi": "Bonnie Raitt · Grade 2 · 60 ô nhịp",
     "artist": "Bonnie Raitt",
+    "genres": [
+      "Country"
+    ],
     "grade": 2,
     "moduleId": "g2-m4",
     "style": "Folk / Acoustic",
@@ -14475,6 +14622,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Baby Lee",
     "subtitleVi": "John Lee Hooker · Grade 2 · 83 ô nhịp",
     "artist": "John Lee Hooker",
+    "genres": [
+      "Blues",
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m4",
     "style": "Blues",
@@ -14766,6 +14917,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Be-Bop-A-Lula",
     "subtitleVi": "Gene Vincent · Module 13 · 80 ô nhịp",
     "artist": "Gene Vincent",
+    "genres": [
+      "Rock 'n Roll"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m4",
@@ -15034,6 +15188,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Crosscut Saw",
     "subtitleVi": "Eric Clapton · Module 13 · 123 ô nhịp",
     "artist": "Eric Clapton",
+    "genres": [
+      "Blues",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m4",
@@ -15451,6 +15609,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Give Me One Reason",
     "subtitleVi": "Tracy Chapman · Module 13 · 108 ô nhịp",
     "artist": "Tracy Chapman",
+    "genres": [
+      "Folk"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m4",
@@ -15821,6 +15982,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "I'm Tore Down",
     "subtitleVi": "Jeff Healey · Module 13 · 160 ô nhịp",
     "artist": "Jeff Healey",
+    "genres": [
+      "Blues",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m4",
@@ -16349,6 +16514,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Johnny B. Goode",
     "subtitleVi": "Chuck Berry · Module 13 · 108 ô nhịp",
     "artist": "Chuck Berry",
+    "genres": [
+      "Rock 'n Roll"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m4",
@@ -16701,6 +16869,11 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Sweet Home Chicago",
     "subtitleVi": "The Blues Brothers · Module 13 · 241 ô nhịp",
     "artist": "The Blues Brothers",
+    "genres": [
+      "Blues",
+      "Soundtrack",
+      "Rock 'n Roll"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m4",
@@ -17489,6 +17662,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "The Thrill Is Gone",
     "subtitleVi": "B.B. King · Module 13 · 73 ô nhịp",
     "artist": "B.B. King",
+    "genres": [
+      "Blues"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m4",
@@ -17737,6 +17913,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "A Quick Death in Texas",
     "subtitleVi": "Clutch · Grade 2 · 93 ô nhịp",
     "artist": "Clutch",
+    "genres": [
+      "Hard/Metal",
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m5",
     "style": "Rock / Power",
@@ -18084,6 +18264,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Bang A Gong (Get It On)",
     "subtitleVi": "T. Rex · Module 12 · 141 ô nhịp",
     "artist": "T. Rex",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 12",
     "grade": 2,
     "moduleId": "g2-m5",
@@ -18535,6 +18718,11 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Come As You Are",
     "subtitleVi": "Nirvana · Module 12 · 101 ô nhịp",
     "artist": "Nirvana",
+    "genres": [
+      "Punk/Grunge",
+      "Alternative",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 12",
     "grade": 2,
     "moduleId": "g2-m5",
@@ -18868,6 +19056,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "I'm a Man",
     "subtitleVi": "Muddy Waters · Module 13 · 60 ô nhịp",
     "artist": "Muddy Waters",
+    "genres": [
+      "Blues",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 13",
     "grade": 2,
     "moduleId": "g2-m5",
@@ -19079,6 +19271,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "¡Corre!",
     "subtitleVi": "Jesse & Joy · Grade 2 · 90 ô nhịp",
     "artist": "Jesse & Joy",
+    "genres": [
+      "Pop",
+      "Alternative"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -19451,6 +19647,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "...Baby One More Time",
     "subtitleVi": "Britney Spears · Grade 2 · 77 ô nhịp",
     "artist": "Britney Spears",
+    "genres": [
+      "Pop"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Pop Ballad",
@@ -19734,6 +19933,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "100 in a 55",
     "subtitleVi": "Pop Evil · Grade 2 · 73 ô nhịp",
     "artist": "Pop Evil",
+    "genres": [
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -20075,6 +20277,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "9 Crimes",
     "subtitleVi": "Damien Rice · Grade 2 · 64 ô nhịp",
     "artist": "Damien Rice",
+    "genres": [
+      "Folk"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Folk / Acoustic",
@@ -20359,6 +20564,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "A Thousand Trees",
     "subtitleVi": "Stereophonics · Grade 2 · 80 ô nhịp",
     "artist": "Stereophonics",
+    "genres": [
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -20753,6 +20961,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Adorn",
     "subtitleVi": "Miguel · Grade 2 · 73 ô nhịp",
     "artist": "Miguel",
+    "genres": [
+      "Pop"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Pop Ballad",
@@ -21033,6 +21244,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "All Along the Watchtower",
     "subtitleVi": "Bob Dylan · Grade 2 · 82 ô nhịp",
     "artist": "Bob Dylan",
+    "genres": [
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -21386,6 +21600,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "All Star",
     "subtitleVi": "Smash Mouth · Grade 2 · 83 ô nhịp",
     "artist": "Smash Mouth",
+    "genres": [
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -21744,6 +21961,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Alles aus Liebe",
     "subtitleVi": "Die Toten Hosen · Grade 2 · 105 ô nhịp",
     "artist": "Die Toten Hosen",
+    "genres": [
+      "Rock",
+      "Punk/Grunge"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Blues",
@@ -22149,6 +22370,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Amarillo by Morning",
     "subtitleVi": "George Strait · Grade 2 · 72 ô nhịp",
     "artist": "George Strait",
+    "genres": [
+      "Country"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Folk / Acoustic",
@@ -22401,6 +22625,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Amazing Love",
     "subtitleVi": "Charley Pride · Grade 2 · 71 ô nhịp",
     "artist": "Charley Pride",
+    "genres": [
+      "Country"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Folk / Acoustic",
@@ -22670,6 +22897,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Angel",
     "subtitleVi": "Theory of a Deadman · Grade 2 · 63 ô nhịp",
     "artist": "Theory of a Deadman",
+    "genres": [
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -22950,6 +23180,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Angela",
     "subtitleVi": "The Lumineers · Grade 2 · 105 ô nhịp",
     "artist": "The Lumineers",
+    "genres": [
+      "Folk"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Folk / Acoustic",
@@ -23301,6 +23534,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Another Story",
     "subtitleVi": "The Head and the Heart · Grade 2 · 95 ô nhịp",
     "artist": "The Head and the Heart",
+    "genres": [
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -23654,6 +23890,11 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Away from the Sun",
     "subtitleVi": "3 Doors Down · Grade 2 · 61 ô nhịp",
     "artist": "3 Doors Down",
+    "genres": [
+      "Rock",
+      "Alternative",
+      "Hard Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -23948,6 +24189,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Bad Habit",
     "subtitleVi": "The Kooks · Grade 2 · 96 ô nhịp",
     "artist": "The Kooks",
+    "genres": [
+      "Rock"
+    ],
     "grade": 2,
     "moduleId": "g2-m6",
     "style": "Rock / Power",
@@ -24314,6 +24558,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Have You Ever Seen the Rain",
     "subtitleVi": "Creedence Clearwater Revival · Module 10 · 75 ô nhịp",
     "artist": "Creedence Clearwater Revival",
+    "genres": [
+      "Rock"
+    ],
     "sourceModuleTag": "Module 10",
     "grade": 2,
     "moduleId": "g2-m6",
@@ -24568,6 +24815,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Ho Hey",
     "subtitleVi": "The Lumineers · Module 10 · 49 ô nhịp",
     "artist": "The Lumineers",
+    "genres": [
+      "Folk"
+    ],
     "sourceModuleTag": "Module 10",
     "grade": 2,
     "moduleId": "g2-m6",
@@ -24785,6 +25035,11 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "House of the Rising Sun",
     "subtitleVi": "traditional · Module 9 · 171 ô nhịp",
     "artist": "traditional",
+    "genres": [
+      "Traditional",
+      "Blues",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 9",
     "grade": 2,
     "moduleId": "g2-m6",
@@ -25369,6 +25624,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Save Tonight",
     "subtitleVi": "Eagle-Eye Cherry · Module 9 · 117 ô nhịp",
     "artist": "Eagle-Eye Cherry",
+    "genres": [
+      "Pop"
+    ],
     "sourceModuleTag": "Module 9",
     "grade": 2,
     "moduleId": "g2-m6",
@@ -25865,6 +26123,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "The Scientist",
     "subtitleVi": "Coldplay · Module 9 · 93 ô nhịp",
     "artist": "Coldplay",
+    "genres": [
+      "Alternative",
+      "Rock"
+    ],
     "sourceModuleTag": "Module 9",
     "grade": 2,
     "moduleId": "g2-m6",
@@ -26179,6 +26441,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "A Pirate Looks at Forty",
     "subtitleVi": "Jimmy Buffett · Grade 3 · 108 ô nhịp",
     "artist": "Jimmy Buffett",
+    "genres": [
+      "Country"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Folk / Acoustic",
@@ -26540,6 +26805,11 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Allison Road",
     "subtitleVi": "Gin Blossoms · Grade 3 · 107 ô nhịp",
     "artist": "Gin Blossoms",
+    "genres": [
+      "Pop",
+      "Alternative",
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -26972,6 +27242,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "American Girl",
     "subtitleVi": "Tom Petty & the Heartbreakers · Grade 3 · 101 ô nhịp",
     "artist": "Tom Petty & the Heartbreakers",
+    "genres": [
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -27338,6 +27611,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "As Long As You Love Me",
     "subtitleVi": "Backstreet Boys · Grade 3 · 86 ô nhịp",
     "artist": "Backstreet Boys",
+    "genres": [
+      "Pop"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Pop Ballad",
@@ -27636,6 +27912,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Attention",
     "subtitleVi": "Charlie Puth · Grade 3 · 86 ô nhịp",
     "artist": "Charlie Puth",
+    "genres": [
+      "Pop"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Pop Ballad",
@@ -27967,6 +28246,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Beautiful Drug",
     "subtitleVi": "Zac Brown Band · Grade 3 · 102 ô nhịp",
     "artist": "Zac Brown Band",
+    "genres": [
+      "Country"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Folk / Acoustic",
@@ -28302,6 +28584,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Big Yellow Taxi",
     "subtitleVi": "Joni Mitchell · Grade 3 · 47 ô nhịp",
     "artist": "Joni Mitchell",
+    "genres": [
+      "Folk"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Folk / Acoustic",
@@ -28491,6 +28776,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Bizarre Love Triangle",
     "subtitleVi": "New Order · Grade 3 · 93 ô nhịp",
     "artist": "New Order",
+    "genres": [
+      "Pop"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Pop Ballad",
@@ -28798,6 +29086,12 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Black Magic",
     "subtitleVi": "Little Mix · Grade 3 · 93 ô nhịp",
     "artist": "Little Mix",
+    "genres": [
+      "Teen pop",
+      "Pop",
+      "R&B",
+      "Electro"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Pop Ballad",
@@ -29135,6 +29429,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Black Sun",
     "subtitleVi": "Death Cab for Cutie · Grade 3 · 101 ô nhịp",
     "artist": "Death Cab for Cutie",
+    "genres": [
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -29467,6 +29764,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Blame It On Me",
     "subtitleVi": "George Ezra · Grade 3 · 82 ô nhịp",
     "artist": "George Ezra",
+    "genres": [
+      "Alternative",
+      "Folk"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -29745,6 +30046,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Blue Letter",
     "subtitleVi": "Fleetwood Mac · Grade 3 · 98 ô nhịp",
     "artist": "Fleetwood Mac",
+    "genres": [
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -30131,6 +30435,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Both Sides Now",
     "subtitleVi": "Joni Mitchell · Grade 3 · 105 ô nhịp",
     "artist": "Joni Mitchell",
+    "genres": [
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -30545,6 +30852,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Breezeblocks",
     "subtitleVi": "Alt-J · Grade 3 · 72 ô nhịp",
     "artist": "Alt-J",
+    "genres": [
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -30848,6 +31158,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Church Bells",
     "subtitleVi": "Carrie Underwood · Grade 3 · 70 ô nhịp",
     "artist": "Carrie Underwood",
+    "genres": [
+      "Country"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Folk / Acoustic",
@@ -31087,6 +31400,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Come Wake Me Up",
     "subtitleVi": "Rascal Flatts · Grade 3 · 110 ô nhịp",
     "artist": "Rascal Flatts",
+    "genres": [
+      "Country"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Folk / Acoustic",
@@ -31451,6 +31767,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Comfortably Numb",
     "subtitleVi": "Pink Floyd · Grade 3 · 73 ô nhịp",
     "artist": "Pink Floyd",
+    "genres": [
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -31708,6 +32027,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Cover Me Up",
     "subtitleVi": "Morgan Wallen · Grade 3 · 100 ô nhịp",
     "artist": "Morgan Wallen",
+    "genres": [
+      "Country",
+      "Folk"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Folk / Acoustic",
@@ -32066,6 +32389,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Crazy Arms",
     "subtitleVi": "Ray Price · Grade 3 · 73 ô nhịp",
     "artist": "Ray Price",
+    "genres": [
+      "Country"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Blues",
@@ -32313,6 +32639,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Crushcrushcrush",
     "subtitleVi": "Paramore · Grade 3 · 104 ô nhịp",
     "artist": "Paramore",
+    "genres": [
+      "Rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Rock / Power",
@@ -32682,6 +33011,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Cry Pretty",
     "subtitleVi": "Carrie Underwood · Grade 3 · 94 ô nhịp",
     "artist": "Carrie Underwood",
+    "genres": [
+      "Country"
+    ],
     "grade": 3,
     "moduleId": "g3-m7",
     "style": "Folk / Acoustic",
@@ -32992,6 +33324,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "A Bad Dream",
     "subtitleVi": "Keane · Grade 3 · 91 ô nhịp",
     "artist": "Keane",
+    "genres": [
+      "Rock",
+      "Synthpop"
+    ],
     "grade": 3,
     "moduleId": "g3-m8",
     "style": "Rock / Power",
@@ -33341,6 +33677,10 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Break Me",
     "subtitleVi": "Jewel · Grade 3 · 62 ô nhịp",
     "artist": "Jewel",
+    "genres": [
+      "Pop",
+      "Soft rock"
+    ],
     "grade": 3,
     "moduleId": "g3-m8",
     "style": "Pop Ballad",
@@ -33636,6 +33976,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Luka",
     "subtitleVi": "Suzanne Vega · Module 8 · 115 ô nhịp",
     "artist": "Suzanne Vega",
+    "genres": [
+      "Folk"
+    ],
     "sourceModuleTag": "Module 8",
     "grade": 3,
     "moduleId": "g3-m8",
@@ -34010,6 +34353,9 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "titleVi": "Who Says",
     "subtitleVi": "Selena Gomez · Module 11 · 80 ô nhịp",
     "artist": "Selena Gomez",
+    "genres": [
+      "Pop"
+    ],
     "sourceModuleTag": "Module 11",
     "grade": 3,
     "moduleId": "g3-m8",

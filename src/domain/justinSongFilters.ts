@@ -6,6 +6,8 @@ export interface JustinSongFilterState {
   grade: 'all' | '1' | '2' | '3';
   moduleId: string;
   sourceModuleTag: string;
+  artist?: string;
+  genre?: string;
   style: 'all' | SongStyle;
   query: string;
 }
@@ -32,6 +34,26 @@ export function extractJustinModuleTags(songs: readonly Song[]): string[] {
   );
 }
 
+export function extractJustinArtists(songs: readonly Song[]): string[] {
+  const unique = new Set<string>();
+  for (const song of songs) {
+    const artist = song.artist?.trim();
+    if (artist) unique.add(artist);
+  }
+  return Array.from(unique).sort((a, b) => a.localeCompare(b));
+}
+
+export function extractJustinGenres(songs: readonly Song[]): string[] {
+  const unique = new Set<string>();
+  for (const song of songs) {
+    for (const g of song.genres ?? []) {
+      const trimmed = g.trim();
+      if (trimmed) unique.add(trimmed);
+    }
+  }
+  return Array.from(unique).sort((a, b) => a.localeCompare(b));
+}
+
 export function filterJustinSongs(
   songs: readonly Song[],
   knownChordIds: readonly string[],
@@ -42,6 +64,9 @@ export function filterJustinSongs(
   const missingOneCount = evaluated.filter((e) => e.status === 'missing-one').length;
   const q = filters.query.trim().toLowerCase();
 
+  const artistFilter = filters.artist ?? 'all';
+  const genreFilter = filters.genre ?? 'all';
+
   const filtered = evaluated.filter((item) => {
     if (filters.readiness === 'ready' && item.status !== 'ready') return false;
     if (filters.readiness === 'missing-one' && item.status !== 'missing-one') return false;
@@ -50,11 +75,14 @@ export function filterJustinSongs(
     if (filters.sourceModuleTag !== 'all' && item.song.sourceModuleTag !== filters.sourceModuleTag) {
       return false;
     }
+    if (artistFilter !== 'all' && item.song.artist !== artistFilter) return false;
+    if (genreFilter !== 'all' && !(item.song.genres ?? []).includes(genreFilter)) return false;
     if (filters.style !== 'all' && item.song.style !== filters.style) return false;
     if (q) {
       const hay = [
         item.song.titleVi,
         item.song.artist ?? '',
+        ...(item.song.genres ?? []),
         item.song.subtitleVi,
         item.song.sourceModuleTag ?? '',
         item.song.requiredChordIds.join(' '),

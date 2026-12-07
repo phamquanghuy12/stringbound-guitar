@@ -8,21 +8,14 @@ import {
   summarizeSongPlayCounts,
 } from '../domain/analytics';
 import {
+  extractJustinArtists,
+  extractJustinGenres,
   extractJustinModuleTags,
   filterJustinSongs,
 } from '../domain/justinSongFilters';
-import type { SongStyle } from '../domain/types';
 import { useAppStore } from '../state/useAppStore';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SongPlayCountBadge } from '../components/ui/SongPlayCountBadge';
-
-const STYLES: SongStyle[] = [
-  'Folk / Acoustic',
-  'Pop Ballad',
-  'Rock / Power',
-  'Blues',
-  'Fingerstyle',
-];
 
 const VALID_GRADES = new Set(['1', '2', '3']);
 
@@ -49,6 +42,10 @@ export function JustinSongsPage() {
     () => new Set(justinModuleTags),
     [justinModuleTags],
   );
+  const justinArtists = useMemo(() => extractJustinArtists(JUSTIN_RE_SONGS), []);
+  const validJustinArtists = useMemo(() => new Set(justinArtists), [justinArtists]);
+  const justinGenres = useMemo(() => extractJustinGenres(JUSTIN_RE_SONGS), []);
+  const validJustinGenres = useMemo(() => new Set(justinGenres), [justinGenres]);
 
   const rawReadiness = searchParams.get('readiness') ?? 'all';
   const readinessFilter: 'all' | 'ready' | 'missing-one' =
@@ -64,10 +61,10 @@ export function JustinSongsPage() {
   const rawSourceModule = searchParams.get('jgModule');
   const sourceModuleFilter =
     rawSourceModule && validJustinModuleTags.has(rawSourceModule) ? rawSourceModule : 'all';
-  const rawStyle = searchParams.get('style');
-  const styleFilter = (
-    rawStyle && (STYLES as readonly string[]).includes(rawStyle) ? rawStyle : 'all'
-  ) as 'all' | SongStyle;
+  const rawArtist = searchParams.get('artist');
+  const artistFilter = rawArtist && validJustinArtists.has(rawArtist) ? rawArtist : 'all';
+  const rawGenre = searchParams.get('genre');
+  const genreFilter = rawGenre && validJustinGenres.has(rawGenre) ? rawGenre : 'all';
   const query = searchParams.get('q') ?? '';
 
   const setFilterParam = (key: string, value: string) => {
@@ -95,10 +92,21 @@ export function JustinSongsPage() {
         grade: gradeFilter,
         moduleId: moduleFilter,
         sourceModuleTag: sourceModuleFilter,
-        style: styleFilter,
+        artist: artistFilter,
+        genre: genreFilter,
+        style: 'all',
         query,
       }),
-    [knownChordIds, readinessFilter, gradeFilter, moduleFilter, sourceModuleFilter, styleFilter, query],
+    [
+      knownChordIds,
+      readinessFilter,
+      gradeFilter,
+      moduleFilter,
+      sourceModuleFilter,
+      artistFilter,
+      genreFilter,
+      query,
+    ],
   );
 
   const hasActiveFilters =
@@ -106,7 +114,8 @@ export function JustinSongsPage() {
     gradeFilter !== 'all' ||
     moduleFilter !== 'all' ||
     sourceModuleFilter !== 'all' ||
-    styleFilter !== 'all' ||
+    artistFilter !== 'all' ||
+    genreFilter !== 'all' ||
     query.trim().length > 0;
 
   const findLessonForChord = (chordId: string) =>
@@ -168,10 +177,10 @@ export function JustinSongsPage() {
           )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="relative sm:col-span-2 lg:col-span-1">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="relative">
             <label htmlFor="justin-songs-search" className="sr-only">
-              Tìm bài hát theo tên, nghệ sĩ hoặc hợp âm
+              Tìm bài hát theo tên, nghệ sĩ, thể loại hoặc hợp âm
             </label>
             <MagnifyingGlass
               size={18}
@@ -183,9 +192,47 @@ export function JustinSongsPage() {
               type="search"
               value={query}
               onChange={(e) => setFilterParam('q', e.target.value)}
-              placeholder="Tên bài, nghệ sĩ, hợp âm..."
+              placeholder="Tên bài, nghệ sĩ, thể loại, hợp âm..."
               className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-10 pr-3 text-sm text-[var(--text-primary)]"
             />
+          </div>
+
+          <div>
+            <label htmlFor="justin-songs-artist" className="sr-only">
+              Lọc theo Tác giả / Nghệ sĩ
+            </label>
+            <select
+              id="justin-songs-artist"
+              value={artistFilter}
+              onChange={(e) => setFilterParam('artist', e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold text-[var(--text-primary)]"
+            >
+              <option value="all">Mọi nghệ sĩ ({justinArtists.length})</option>
+              {justinArtists.map((artist) => (
+                <option key={artist} value={artist}>
+                  {artist}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="justin-songs-genre" className="sr-only">
+              Lọc theo Thể loại (Genre)
+            </label>
+            <select
+              id="justin-songs-genre"
+              value={genreFilter}
+              onChange={(e) => setFilterParam('genre', e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold text-[var(--text-primary)]"
+            >
+              <option value="all">Mọi thể loại / Genre ({justinGenres.length})</option>
+              {justinGenres.map((genre) => (
+                <option key={genre} value={genre}>
+                  {genre}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -242,25 +289,6 @@ export function JustinSongsPage() {
               ))}
             </select>
           </div>
-
-          <div>
-            <label htmlFor="justin-songs-style" className="sr-only">
-              Lọc theo phong cách nhạc
-            </label>
-            <select
-              id="justin-songs-style"
-              value={styleFilter}
-              onChange={(e) => setFilterParam('style', e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold text-[var(--text-primary)]"
-            >
-              <option value="all">Mọi phong cách</option>
-              {STYLES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
       </div>
 
@@ -312,9 +340,27 @@ export function JustinSongsPage() {
                     </Link>
                   </h2>
                   <p className="mt-0.5 text-xs font-semibold text-[var(--accent-secondary)]">
-                    {song.artist ?? 'JustinGuitar'} · {song.style}
+                    {song.artist ?? 'JustinGuitar'}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {song.genres && song.genres.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {song.genres.map((genre) => (
+                        <button
+                          key={genre}
+                          type="button"
+                          onClick={() => setFilterParam('genre', genreFilter === genre ? 'all' : genre)}
+                          className={`cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                            genreFilter === genre
+                              ? 'bg-[var(--accent-primary)] text-[var(--accent-on-primary)]'
+                              : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {genre}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                     {song.subtitleVi}
                   </p>
 
