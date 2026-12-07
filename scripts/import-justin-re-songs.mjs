@@ -17,6 +17,137 @@ const OUT_PATH = path.join(ROOT, 'src/data/justinReSongs.ts');
 const TARGET_COUNTS = { 1: 40, 2: 35, 3: 25 };
 const ALLOWED_METERS = new Set(['4/4', '3/4', '6/8']);
 
+const PITCH_CLASS_MAP = {
+  C: 0,
+  'C#': 1,
+  Db: 1,
+  D: 2,
+  'D#': 3,
+  Eb: 3,
+  E: 4,
+  F: 5,
+  'F#': 6,
+  Gb: 6,
+  G: 7,
+  'G#': 8,
+  Ab: 8,
+  A: 9,
+  'A#': 10,
+  Bb: 10,
+  B: 11,
+};
+
+function parseRootAndMinor(symbol) {
+  const m = /^([A-G][#b]?)(m(?!aj))?/.exec(String(symbol || '').trim());
+  if (!m || !(m[1] in PITCH_CLASS_MAP)) return null;
+  return { pc: PITCH_CLASS_MAP[m[1]], isMinor: Boolean(m[2]), triad: m[1] + (m[2] ? 'm' : '') };
+}
+
+function diatonicFitScore(kpc, isMinor, requiredChordIds) {
+  const allowed = new Set();
+  const add = (pc, min) => allowed.add(`${((pc % 12) + 12) % 12}:${min ? 'm' : 'M'}`);
+  if (!isMinor) {
+    add(kpc, false);
+    add(kpc + 2, true);
+    add(kpc + 4, true);
+    add(kpc + 5, false);
+    add(kpc + 7, false);
+    add(kpc + 9, true);
+  } else {
+    add(kpc, true);
+    add(kpc + 3, false);
+    add(kpc + 5, true);
+    add(kpc + 7, true);
+    add(kpc + 7, false);
+    add(kpc + 8, false);
+    add(kpc + 10, false);
+  }
+  let hits = 0;
+  for (const cid of requiredChordIds) {
+    const parsed = parseRootAndMinor(cid);
+    if (!parsed) continue;
+    if (
+      allowed.has(`${parsed.pc}:${parsed.isMinor ? 'm' : 'M'}`) ||
+      (cid.endsWith('5') && (allowed.has(`${parsed.pc}:M`) || allowed.has(`${parsed.pc}:m`)))
+    ) {
+      hits++;
+    }
+  }
+  return hits;
+}
+
+/**
+ * Stringbound stores `song.key` as the un-capoed chord-shape key and applies
+ * `defaultCapo` upward (`transposeChordSymbol(song.key, capo)`). JustinGuitar's
+ * catalog stores the concert/recording key, so derive shape key + defaultCapo.
+ */
+function inferShapeKeyAndCapo(concertKeyRaw, requiredChordIds, sections) {
+  const docParsed = parseRootAndMinor(concertKeyRaw);
+  const firstChord = sections[0]?.measures[0]?.chordId ?? requiredChordIds[0];
+  const lastSec = sections[sections.length - 1];
+  const lastChord = lastSec?.measures[lastSec.measures.length - 1]?.chordId ?? firstChord;
+  const firstParsed = parseRootAndMinor(firstChord);
+  const lastParsed = parseRootAndMinor(lastChord);
+
+  if (!docParsed) {
+    return {
+      key: firstParsed?.triad ?? requiredChordIds[0],
+      defaultCapo: 0,
+      halfStepDownKey: null,
+    };
+  }
+
+  const relPc = docParsed.isMinor ? (docParsed.pc + 3) % 12 : (docParsed.pc + 9) % 12;
+  const relMinor = !docParsed.isMinor;
+
+  const exactInReq = requiredChordIds.some((c) => {
+    const p = parseRootAndMinor(c);
+    return p && p.pc === docParsed.pc && p.isMinor === docParsed.isMinor;
+  });
+  const relInReq = requiredChordIds.some((c) => {
+    const p = parseRootAndMinor(c);
+    return p && p.pc === relPc && p.isMinor === relMinor;
+  });
+  const tonicRootMatch = Boolean(firstParsed && firstParsed.pc === docParsed.pc);
+
+  if (exactInReq || relInReq || tonicRootMatch) {
+    return { key: String(concertKeyRaw).trim(), defaultCapo: 0, halfStepDownKey: null };
+  }
+
+  const candidates = [];
+  const seen = new Set();
+  for (const c of [firstChord, lastChord, ...requiredChordIds]) {
+    const p = parseRootAndMinor(c);
+    if (p && !seen.has(p.triad)) {
+      seen.add(p.triad);
+      candidates.push(p);
+    }
+  }
+
+  let best = candidates[0];
+  let bestScore = -1;
+  for (const cand of candidates) {
+    const fit = diatonicFitScore(cand.pc, cand.isMinor, requiredChordIds);
+    const sameMode = cand.isMinor === docParsed.isMinor ? 2.0 : 0.0;
+    const isFirst = firstParsed && cand.triad === firstParsed.triad;
+    const isLast = lastParsed && cand.triad === lastParsed.triad;
+    const anchor = isFirst && isLast ? 2.0 : isFirst ? 1.0 : isLast ? 0.5 : 0.0;
+    const total = fit + sameMode + anchor;
+    if (total > bestScore) {
+      bestScore = total;
+      best = cand;
+    }
+  }
+
+  const delta = (docParsed.pc - best.pc + 12) % 12;
+  const defaultCapo =
+    delta >= 1 && delta <= 7 && best.isMinor === docParsed.isMinor ? delta : 0;
+  const halfStepDownKey =
+    defaultCapo === 0 && delta === 11 ? String(concertKeyRaw).trim() : null;
+
+  return { key: best.triad, defaultCapo, halfStepDownKey };
+}
+
 function loadWebChordGrades() {
   const raw = fs.readFileSync(path.join(ROOT, 'src/data/chords.ts'), 'utf8');
   const map = new Map();
@@ -289,6 +420,17 @@ function main() {
     }
 
     const hasNamedParts = sections.some((s) => s.label !== 'Main');
+    const { key, defaultCapo, halfStepDownKey } = inferShapeKeyAndCapo(
+      chordDoc.key || requiredChordIds[0],
+      requiredChordIds,
+      sections,
+    );
+    const capoTip =
+      defaultCapo > 0
+        ? ` Gợi ý kẹp Capo ngăn ${defaultCapo} để khớp giọng bản thu.`
+        : halfStepDownKey
+          ? ` Bản thu gốc hạ dây nửa cung (${halfStepDownKey}).`
+          : '';
     const score =
       (sourceModuleTag ? 1000 : 0) +
       (hasNamedParts ? 200 : 0) +
@@ -310,11 +452,11 @@ function main() {
         style,
         bpm,
         timeSignature,
-        key: String(chordDoc.key || requiredChordIds[0]),
-        defaultCapo: 0,
+        key,
+        defaultCapo,
         strummingPatternId,
         requiredChordIds,
-        tipVi: `Bài nhập từ justin_guitar_re (${artist}${sourceModuleTag ? ` · ${sourceModuleTag}` : ''}). Chú ý vòng hợp âm ${requiredChordIds.join(' – ')} ở nhịp ${timeSignature}, ${bpm} BPM.`,
+        tipVi: `Bài nhập từ justin_guitar_re (${artist}${sourceModuleTag ? ` · ${sourceModuleTag}` : ''}). Chú ý vòng hợp âm ${requiredChordIds.join(' – ')} ở nhịp ${timeSignature}, ${bpm} BPM.${capoTip}`,
         sections,
       },
     });

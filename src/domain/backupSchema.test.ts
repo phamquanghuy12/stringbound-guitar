@@ -471,6 +471,19 @@ describe('backupSchema', () => {
     longLyric.profile.customSongLyrics = { 'g1-island-sunshine': ['x'.repeat(210)] };
     expect(parseBackupJson(JSON.stringify(longLyric)).ok).toBe(false);
 
+    // 3b. Long songs up to 500 bars (e.g. 241-bar jg-re-4172) accepted; >500 rejected
+    const longSongLyrics = structuredClone(VALID_BACKUP);
+    longSongLyrics.profile.customSongLyrics = {
+      'jg-re-4172': Array.from({ length: 241 }, (_, i) => `Bar ${i + 1}`),
+    };
+    expect(parseBackupJson(JSON.stringify(longSongLyrics)).ok).toBe(true);
+
+    const overMaxLyrics = structuredClone(VALID_BACKUP);
+    overMaxLyrics.profile.customSongLyrics = {
+      'jg-re-4172': Array.from({ length: 501 }, () => 'x'),
+    };
+    expect(parseBackupJson(JSON.stringify(overMaxLyrics)).ok).toBe(false);
+
     // 4. Dangling activeRoutineId reconciled when routines array is provided
     const danglingActive = structuredClone(VALID_BACKUP);
     danglingActive.profile.activeRoutineId = 'deleted-routine';

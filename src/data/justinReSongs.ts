@@ -20,14 +20,14 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 109,
     "timeSignature": "4/4",
-    "key": "B",
-    "defaultCapo": 0,
+    "key": "A",
+    "defaultCapo": 2,
     "strummingPatternId": "folk-4-4",
     "requiredChordIds": [
       "A",
       "D"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Waylon Jennings · Module 1). Chú ý vòng hợp âm A – D ở nhịp 4/4, 109 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Waylon Jennings · Module 1). Chú ý vòng hợp âm A – D ở nhịp 4/4, 109 BPM. Gợi ý kẹp Capo ngăn 2 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -311,14 +311,14 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 90,
     "timeSignature": "4/4",
-    "key": "C",
-    "defaultCapo": 0,
+    "key": "A",
+    "defaultCapo": 3,
     "strummingPatternId": "strum-beat-1",
     "requiredChordIds": [
       "A",
       "D"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Joe Cocker · Module 1). Chú ý vòng hợp âm A – D ở nhịp 4/4, 90 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Joe Cocker · Module 1). Chú ý vòng hợp âm A – D ở nhịp 4/4, 90 BPM. Gợi ý kẹp Capo ngăn 3 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -933,7 +933,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 160,
     "timeSignature": "4/4",
-    "key": "C",
+    "key": "D",
     "defaultCapo": 0,
     "strummingPatternId": "strum-beat-1",
     "requiredChordIds": [
@@ -2781,14 +2781,14 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 85,
     "timeSignature": "4/4",
-    "key": "F",
-    "defaultCapo": 0,
+    "key": "E",
+    "defaultCapo": 1,
     "strummingPatternId": "down-quarter",
     "requiredChordIds": [
       "E",
       "A"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Emmy Meli · Module 2). Chú ý vòng hợp âm E – A ở nhịp 4/4, 85 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Emmy Meli · Module 2). Chú ý vòng hợp âm E – A ở nhịp 4/4, 85 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -4523,14 +4523,14 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 106,
     "timeSignature": "4/4",
-    "key": "D#m",
-    "defaultCapo": 0,
+    "key": "Am",
+    "defaultCapo": 6,
     "strummingPatternId": "down-quarter",
     "requiredChordIds": [
       "Am",
       "Em"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Lenny Kravitz · Module 3). Chú ý vòng hợp âm Am – Em ở nhịp 4/4, 106 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Lenny Kravitz · Module 3). Chú ý vòng hợp âm Am – Em ở nhịp 4/4, 106 BPM. Gợi ý kẹp Capo ngăn 6 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -5986,15 +5986,15 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 143,
     "timeSignature": "4/4",
-    "key": "Fm",
-    "defaultCapo": 0,
+    "key": "Em",
+    "defaultCapo": 1,
     "strummingPatternId": "folk-4-4",
     "requiredChordIds": [
       "Em",
       "D",
       "C"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Bastille · Module 5). Chú ý vòng hợp âm Em – D – C ở nhịp 4/4, 143 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Bastille · Module 5). Chú ý vòng hợp âm Em – D – C ở nhịp 4/4, 143 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -6411,7 +6411,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 110,
     "timeSignature": "4/4",
-    "key": "Ab",
+    "key": "A",
     "defaultCapo": 0,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
@@ -6419,7 +6419,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "Dm",
       "C"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Garbage). Chú ý vòng hợp âm A – Dm – C ở nhịp 4/4, 110 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Garbage). Chú ý vòng hợp âm A – Dm – C ở nhịp 4/4, 110 BPM. Bản thu gốc hạ dây nửa cung (Ab).",
     "sections": [
       {
         "label": "Intro",
@@ -6763,7 +6763,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 115,
     "timeSignature": "4/4",
-    "key": "Db",
+    "key": "D",
     "defaultCapo": 0,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
@@ -6771,7 +6771,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "G",
       "A"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Nirvana). Chú ý vòng hợp âm D – G – A ở nhịp 4/4, 115 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Nirvana). Chú ý vòng hợp âm D – G – A ở nhịp 4/4, 115 BPM. Bản thu gốc hạ dây nửa cung (Db).",
     "sections": [
       {
         "label": "Intro",
@@ -8966,8 +8966,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 130,
     "timeSignature": "4/4",
-    "key": "Fm",
-    "defaultCapo": 0,
+    "key": "Em",
+    "defaultCapo": 1,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
       "Em",
@@ -8975,7 +8975,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "G",
       "D"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Echosmith · Module 8). Chú ý vòng hợp âm Em – C – G – D ở nhịp 4/4, 130 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Echosmith · Module 8). Chú ý vòng hợp âm Em – C – G – D ở nhịp 4/4, 130 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -9386,7 +9386,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 70,
     "timeSignature": "4/4",
-    "key": "F#",
+    "key": "G",
     "defaultCapo": 0,
     "strummingPatternId": "down-quarter",
     "requiredChordIds": [
@@ -9395,7 +9395,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "D",
       "Em"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Poison · Module 8). Chú ý vòng hợp âm G – C – D – Em ở nhịp 4/4, 70 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Poison · Module 8). Chú ý vòng hợp âm G – C – D – Em ở nhịp 4/4, 70 BPM. Bản thu gốc hạ dây nửa cung (F#).",
     "sections": [
       {
         "label": "Intro",
@@ -9948,8 +9948,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 135,
     "timeSignature": "4/4",
-    "key": "Fm",
-    "defaultCapo": 0,
+    "key": "Em",
+    "defaultCapo": 1,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
       "Em",
@@ -9957,7 +9957,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "C",
       "G"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Bastille · Module 6). Chú ý vòng hợp âm Em – D – C – G ở nhịp 4/4, 135 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Bastille · Module 6). Chú ý vòng hợp âm Em – D – C – G ở nhịp 4/4, 135 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -10286,7 +10286,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 137,
     "timeSignature": "4/4",
-    "key": "F",
+    "key": "G",
     "defaultCapo": 0,
     "strummingPatternId": "folk-4-4",
     "requiredChordIds": [
@@ -11272,8 +11272,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 119,
     "timeSignature": "4/4",
-    "key": "F#",
-    "defaultCapo": 0,
+    "key": "D",
+    "defaultCapo": 4,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
       "Em",
@@ -11281,7 +11281,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "D",
       "A"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Tears for Fears · Module 6). Chú ý vòng hợp âm Em – G – D – A ở nhịp 4/4, 119 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Tears for Fears · Module 6). Chú ý vòng hợp âm Em – G – D – A ở nhịp 4/4, 119 BPM. Gợi ý kẹp Capo ngăn 4 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -11608,8 +11608,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 138,
     "timeSignature": "4/4",
-    "key": "Ab",
-    "defaultCapo": 0,
+    "key": "G",
+    "defaultCapo": 1,
     "strummingPatternId": "down-quarter",
     "requiredChordIds": [
       "C",
@@ -11617,7 +11617,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "G",
       "Em"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Coldplay · Module 8). Chú ý vòng hợp âm C – D – G – Em ở nhịp 4/4, 138 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Coldplay · Module 8). Chú ý vòng hợp âm C – D – G – Em ở nhịp 4/4, 138 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -12655,8 +12655,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 95,
     "timeSignature": "4/4",
-    "key": "Ab",
-    "defaultCapo": 0,
+    "key": "G",
+    "defaultCapo": 1,
     "strummingPatternId": "down-quarter",
     "requiredChordIds": [
       "Em",
@@ -12665,7 +12665,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "G",
       "Am"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Michelle Branch). Chú ý vòng hợp âm Em – D – C – G – Am ở nhịp 4/4, 95 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Michelle Branch). Chú ý vòng hợp âm Em – D – C – G – Am ở nhịp 4/4, 95 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -13408,8 +13408,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 90,
     "timeSignature": "4/4",
-    "key": "A",
-    "defaultCapo": 0,
+    "key": "G",
+    "defaultCapo": 2,
     "strummingPatternId": "down-quarter",
     "requiredChordIds": [
       "Em",
@@ -13418,7 +13418,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "D",
       "Am"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Kelly Clarkson). Chú ý vòng hợp âm Em – C – G – D – Am ở nhịp 4/4, 90 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Kelly Clarkson). Chú ý vòng hợp âm Em – C – G – D – Am ở nhịp 4/4, 90 BPM. Gợi ý kẹp Capo ngăn 2 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -14631,7 +14631,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Blues",
     "bpm": 115,
     "timeSignature": "4/4",
-    "key": "Gb",
+    "key": "G",
     "defaultCapo": 0,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
@@ -14639,7 +14639,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "C7",
       "D7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (John Lee Hooker). Chú ý vòng hợp âm G7 – C7 – D7 ở nhịp 4/4, 115 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (John Lee Hooker). Chú ý vòng hợp âm G7 – C7 – D7 ở nhịp 4/4, 115 BPM. Bản thu gốc hạ dây nửa cung (Gb).",
     "sections": [
       {
         "label": "Intro",
@@ -15618,7 +15618,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 99,
     "timeSignature": "4/4",
-    "key": "F#",
+    "key": "G",
     "defaultCapo": 0,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
@@ -15626,7 +15626,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "C7",
       "D7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Tracy Chapman · Module 13). Chú ý vòng hợp âm G – C7 – D7 ở nhịp 4/4, 99 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Tracy Chapman · Module 13). Chú ý vòng hợp âm G – C7 – D7 ở nhịp 4/4, 99 BPM. Bản thu gốc hạ dây nửa cung (F#).",
     "sections": [
       {
         "label": "Intro",
@@ -15992,15 +15992,15 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Blues",
     "bpm": 147,
     "timeSignature": "4/4",
-    "key": "Bb",
-    "defaultCapo": 0,
+    "key": "A",
+    "defaultCapo": 1,
     "strummingPatternId": "blues-shuffle",
     "requiredChordIds": [
       "A7",
       "D7",
       "E7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Jeff Healey · Module 13). Chú ý vòng hợp âm A7 – D7 – E7 ở nhịp 4/4, 147 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Jeff Healey · Module 13). Chú ý vòng hợp âm A7 – D7 – E7 ở nhịp 4/4, 147 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -16523,15 +16523,15 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 168,
     "timeSignature": "4/4",
-    "key": "Bb",
-    "defaultCapo": 0,
+    "key": "A",
+    "defaultCapo": 1,
     "strummingPatternId": "strum-beat-1",
     "requiredChordIds": [
       "A",
       "D7",
       "E7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Chuck Berry · Module 13). Chú ý vòng hợp âm A – D7 – E7 ở nhịp 4/4, 168 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Chuck Berry · Module 13). Chú ý vòng hợp âm A – D7 – E7 ở nhịp 4/4, 168 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -17671,8 +17671,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Blues",
     "bpm": 87,
     "timeSignature": "4/4",
-    "key": "Bm",
-    "defaultCapo": 0,
+    "key": "Am",
+    "defaultCapo": 2,
     "strummingPatternId": "pop-16th",
     "requiredChordIds": [
       "Am",
@@ -17680,7 +17680,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "Fmaj7",
       "E7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (B.B. King · Module 13). Chú ý vòng hợp âm Am – Dm – Fmaj7 – E7 ở nhịp 4/4, 87 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (B.B. King · Module 13). Chú ý vòng hợp âm Am – Dm – Fmaj7 – E7 ở nhịp 4/4, 87 BPM. Gợi ý kẹp Capo ngăn 2 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -19280,7 +19280,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 76,
     "timeSignature": "4/4",
-    "key": "B",
+    "key": "C",
     "defaultCapo": 0,
     "strummingPatternId": "pop-16th",
     "requiredChordIds": [
@@ -19290,7 +19290,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "F",
       "Dm"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Jesse & Joy). Chú ý vòng hợp âm C – G – Am – F – Dm ở nhịp 4/4, 76 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Jesse & Joy). Chú ý vòng hợp âm C – G – Am – F – Dm ở nhịp 4/4, 76 BPM. Bản thu gốc hạ dây nửa cung (B).",
     "sections": [
       {
         "label": "Intro",
@@ -19655,8 +19655,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 93,
     "timeSignature": "4/4",
-    "key": "Cm",
-    "defaultCapo": 0,
+    "key": "Am",
+    "defaultCapo": 3,
     "strummingPatternId": "folk-4-4",
     "requiredChordIds": [
       "Am",
@@ -19666,7 +19666,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "G",
       "F"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Britney Spears). Chú ý vòng hợp âm Am – E7 – C – Dm – G – F ở nhịp 4/4, 93 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Britney Spears). Chú ý vòng hợp âm Am – E7 – C – Dm – G – F ở nhịp 4/4, 93 BPM. Gợi ý kẹp Capo ngăn 3 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -22633,7 +22633,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 92,
     "timeSignature": "4/4",
-    "key": "B",
+    "key": "C",
     "defaultCapo": 0,
     "strummingPatternId": "folk-4-4",
     "requiredChordIds": [
@@ -22642,7 +22642,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "G7",
       "G"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Charley Pride). Chú ý vòng hợp âm C – F – G7 – G ở nhịp 4/4, 92 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Charley Pride). Chú ý vòng hợp âm C – F – G7 – G ở nhịp 4/4, 92 BPM. Bản thu gốc hạ dây nửa cung (B).",
     "sections": [
       {
         "label": "Intro",
@@ -23188,8 +23188,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 130,
     "timeSignature": "4/4",
-    "key": "B",
-    "defaultCapo": 0,
+    "key": "G",
+    "defaultCapo": 4,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
       "G",
@@ -23198,7 +23198,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "Am7",
       "Em"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (The Lumineers). Chú ý vòng hợp âm G – Dm – C – Am7 – Em ở nhịp 4/4, 130 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (The Lumineers). Chú ý vòng hợp âm G – Dm – C – Am7 – Em ở nhịp 4/4, 130 BPM. Gợi ý kẹp Capo ngăn 4 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -27920,7 +27920,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 100,
     "timeSignature": "4/4",
-    "key": "Ebm",
+    "key": "Em",
     "defaultCapo": 0,
     "strummingPatternId": "down-quarter",
     "requiredChordIds": [
@@ -27929,7 +27929,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "Bm",
       "C"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Charlie Puth). Chú ý vòng hợp âm Em – D – Bm – C ở nhịp 4/4, 100 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Charlie Puth). Chú ý vòng hợp âm Em – D – Bm – C ở nhịp 4/4, 100 BPM. Bản thu gốc hạ dây nửa cung (Ebm).",
     "sections": [
       {
         "label": "Intro",
@@ -29097,8 +29097,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 112,
     "timeSignature": "4/4",
-    "key": "E",
-    "defaultCapo": 0,
+    "key": "D",
+    "defaultCapo": 2,
     "strummingPatternId": "pop-16th",
     "requiredChordIds": [
       "D",
@@ -29106,7 +29106,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "Bm",
       "A"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Little Mix). Chú ý vòng hợp âm D – G – Bm – A ở nhịp 4/4, 112 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Little Mix). Chú ý vòng hợp âm D – G – Bm – A ở nhịp 4/4, 112 BPM. Gợi ý kẹp Capo ngăn 2 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Verse",
@@ -29773,8 +29773,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 104,
     "timeSignature": "4/4",
-    "key": "Eb",
-    "defaultCapo": 0,
+    "key": "D",
+    "defaultCapo": 1,
     "strummingPatternId": "folk-4-4",
     "requiredChordIds": [
       "D",
@@ -29782,7 +29782,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "Bm",
       "A"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (George Ezra). Chú ý vòng hợp âm D – G – Bm – A ở nhịp 4/4, 104 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (George Ezra). Chú ý vòng hợp âm D – G – Bm – A ở nhịp 4/4, 104 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -33333,8 +33333,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Rock / Power",
     "bpm": 73,
     "timeSignature": "4/4",
-    "key": "Db",
-    "defaultCapo": 0,
+    "key": "C",
+    "defaultCapo": 1,
     "strummingPatternId": "pop-16th",
     "requiredChordIds": [
       "D",
@@ -33348,7 +33348,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "G7",
       "D7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Keane). Chú ý vòng hợp âm D – Fmaj7 – C – Em7 – F – Dm7 – G – Dm – G7 – D7 ở nhịp 4/4, 73 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Keane). Chú ý vòng hợp âm D – Fmaj7 – C – Em7 – F – Dm7 – G – Dm – G7 – D7 ở nhịp 4/4, 73 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",
@@ -33686,8 +33686,8 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 65,
     "timeSignature": "4/4",
-    "key": "Ab",
-    "defaultCapo": 0,
+    "key": "G",
+    "defaultCapo": 1,
     "strummingPatternId": "pop-16th",
     "requiredChordIds": [
       "G",
@@ -33696,7 +33696,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "Em7",
       "Am7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Jewel). Chú ý vòng hợp âm G – D – C – Em7 – Am7 ở nhịp 4/4, 65 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Jewel). Chú ý vòng hợp âm G – D – C – Em7 – Am7 ở nhịp 4/4, 65 BPM. Gợi ý kẹp Capo ngăn 1 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Verse",
@@ -33985,7 +33985,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Folk / Acoustic",
     "bpm": 124,
     "timeSignature": "4/4",
-    "key": "F#",
+    "key": "G",
     "defaultCapo": 0,
     "strummingPatternId": "old-faithful",
     "requiredChordIds": [
@@ -33994,7 +33994,7 @@ export const JUSTIN_RE_SONGS: Song[] = [
       "C",
       "Em7"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Suzanne Vega · Module 8). Chú ý vòng hợp âm G – Dsus4 – C – Em7 ở nhịp 4/4, 124 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Suzanne Vega · Module 8). Chú ý vòng hợp âm G – Dsus4 – C – Em7 ở nhịp 4/4, 124 BPM. Bản thu gốc hạ dây nửa cung (F#).",
     "sections": [
       {
         "label": "Intro",
@@ -34362,15 +34362,15 @@ export const JUSTIN_RE_SONGS: Song[] = [
     "style": "Pop Ballad",
     "bpm": 101,
     "timeSignature": "4/4",
-    "key": "E",
-    "defaultCapo": 0,
+    "key": "D",
+    "defaultCapo": 2,
     "strummingPatternId": "pop-16th",
     "requiredChordIds": [
       "D",
       "Dsus2",
       "Dsus4"
     ],
-    "tipVi": "Bài nhập từ justin_guitar_re (Selena Gomez · Module 11). Chú ý vòng hợp âm D – Dsus2 – Dsus4 ở nhịp 4/4, 101 BPM.",
+    "tipVi": "Bài nhập từ justin_guitar_re (Selena Gomez · Module 11). Chú ý vòng hợp âm D – Dsus2 – Dsus4 ở nhịp 4/4, 101 BPM. Gợi ý kẹp Capo ngăn 2 để khớp giọng bản thu.",
     "sections": [
       {
         "label": "Intro",

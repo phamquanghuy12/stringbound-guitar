@@ -157,7 +157,7 @@ function sanitizeProfile(raw: unknown): UserProfile | null {
     for (const [songId, lines] of lyricsEntries) {
       if (FORBIDDEN_KEYS.has(songId)) continue;
       if (!isBoundedString(songId, MAX_ID_LEN)) return null;
-      if (!isStringArray(lines, 200, MAX_LYRIC_LINE_LENGTH)) return null;
+      if (!isStringArray(lines, 500, MAX_LYRIC_LINE_LENGTH)) return null;
       cleanCustomLyrics[songId] = [...lines];
     }
   }

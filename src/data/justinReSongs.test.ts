@@ -92,8 +92,25 @@ describe('justin_guitar_re 100-song catalog integrity', () => {
 
       const measures = flattenSongMeasures(song);
       expect(measures.length).toBeGreaterThanOrEqual(8);
+      expect(measures.length).toBeLessThanOrEqual(500);
       const resolvedLyrics = resolveSongLyrics(song, undefined);
       expect(resolvedLyrics.lines).toHaveLength(measures.length);
+
+      expect(song.defaultCapo).toBeGreaterThanOrEqual(0);
+      expect(song.defaultCapo).toBeLessThanOrEqual(7);
+      const keyChord = CHORD_MAP[song.key];
+      const keyPc = keyChord ? keyChord.rootPitchClass : -1;
+      const isMinorKey = song.key.endsWith('m') && !song.key.endsWith('maj');
+      const relPc = keyPc >= 0 ? (isMinorKey ? (keyPc + 3) % 12 : (keyPc + 9) % 12) : -1;
+      const shapeRoots = new Set(song.requiredChordIds.map((cid) => CHORD_MAP[cid].rootPitchClass));
+      expect(
+        shapeRoots.has(keyPc) || shapeRoots.has(relPc),
+        `Song ${song.id} (${song.titleVi}) key=${song.key} matches chord shapes [${song.requiredChordIds.join(',')}]`,
+      ).toBe(true);
     }
+
+    expect(getJustinReSongById('jg-re-3213')).toMatchObject({ key: 'A', defaultCapo: 2 });
+    expect(getJustinReSongById('jg-re-138')).toMatchObject({ key: 'G', defaultCapo: 1 });
+    expect(getJustinReSongById('jg-re-1889')).toMatchObject({ key: 'Am', defaultCapo: 2 });
   });
 });
