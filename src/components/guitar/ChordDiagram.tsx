@@ -253,7 +253,7 @@ export function ChordDiagram({
                         fontSize={dims.fontSize}
                         fontWeight={700}
                       >
-                        {finger}
+                        {finger === 5 ? 'T' : finger}
                       </text>
                     )}
                   </g>

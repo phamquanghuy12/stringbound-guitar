@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Microphone, MusicNotes, Trash } from '@phosphor-icons/react';
-import { CHORDS } from '../../data/chords';
+import { CORE_CHORDS } from '../../data/chords';
 import { getAnySongById } from '../../data/songLookup';
 import { getSongRoutePath } from '../../data/songs';
 import {
@@ -220,7 +220,7 @@ export function PracticeLogTab() {
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {CHORDS.map((c) => {
+          {CORE_CHORDS.map((c) => {
             const known = knownChordIds.includes(c.id);
             const micStat = chordDiagnostics.allChordStats.get(c.id);
             return (

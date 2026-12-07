@@ -10,7 +10,7 @@ export type GradeId = 1 | 2 | 3;
  * 5 = String 1 (High E4)
  */
 export type FretValue = number | 'x';
-export type FingerNumber = 0 | 1 | 2 | 3 | 4;
+export type FingerNumber = 0 | 1 | 2 | 3 | 4 | 5; // 5 = Thumb (T)
 
 export interface BarreSpec {
   fret: number;
@@ -29,6 +29,15 @@ export type ChordCategory =
   | 'sus-add9'
   | 'slash';
 
+export interface ChordVoicing {
+  id: string;
+  frets: [FretValue, FretValue, FretValue, FretValue, FretValue, FretValue];
+  fingers: [FingerNumber, FingerNumber, FingerNumber, FingerNumber, FingerNumber, FingerNumber];
+  baseFret: number;
+  barres?: BarreSpec[];
+  labelVi?: string;
+}
+
 export interface ChordDefinition {
   id: string;
   symbol: string;
@@ -41,10 +50,11 @@ export interface ChordDefinition {
   fingers: [FingerNumber, FingerNumber, FingerNumber, FingerNumber, FingerNumber, FingerNumber];
   baseFret: number;
   barres?: BarreSpec[];
+  alternateVoicings?: ChordVoicing[];
   tipsVi: string;
 }
 
-export type TimeSignature = '4/4' | '3/4' | '6/8';
+export type TimeSignature = '4/4' | '3/4' | '6/8' | '2/4' | '12/8' | '5/4' | '6/4' | '3/8';
 export type StrumAction = 'D' | 'U' | 'X' | 'P' | '-';
 
 export interface StrummingPattern {
@@ -59,6 +69,29 @@ export interface StrummingPattern {
   arpeggioStrings?: (number | null)[]; // optional string index 0..5 for 'P' steps
   shuffleRatio?: number; // e.g., 0.66 for blues shuffle
   descriptionVi: string;
+}
+
+export interface ChordCollection {
+  id: string;
+  titleEn: string;
+  titleVi: string;
+  exerciseType: 'ChordPerfect' | 'OneMinuteChanges' | 'PerfectFastChanges' | 'ChordStudy';
+  gradeLabel: string;
+  moduleId?: string;
+  chordIds: string[];
+  descriptionVi: string;
+}
+
+export interface TimeSignatureInfo {
+  id: TimeSignature;
+  label: string;
+  nameVi: string;
+  beatsPerBar: number;
+  beatUnit: number;
+  feelVi: string;
+  countingVi: string;
+  defaultStrummingPatternId: string;
+  examplesVi: string[];
 }
 
 export interface LessonStep {
@@ -152,6 +185,26 @@ export interface FlattenedMeasure {
   chordId: string;
   secondChordId?: string;
   strummingPatternId: string;
+}
+
+export interface SongCatalogIndexEntry {
+  id: string;
+  titleVi: string;
+  subtitleVi: string;
+  artist?: string;
+  genres?: string[];
+  sourceModuleTag?: string;
+  grade: GradeId;
+  moduleId?: string;
+  style: SongStyle;
+  bpm: number;
+  timeSignature: TimeSignature;
+  key: string;
+  defaultCapo: number;
+  strummingPatternId: string;
+  requiredChordIds: string[];
+  tipVi: string;
+  barCount: number;
 }
 
 export type TuningPresetId = 'standard' | 'drop-d' | 'half-step-down' | 'chromatic';

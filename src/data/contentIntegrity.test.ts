@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHORDS, CHORD_MAP } from './chords';
+import { CHORDS, CHORD_MAP, CORE_CHORDS } from './chords';
 import {
   DEFAULT_ROUTINES,
   GRADES,
@@ -21,7 +21,8 @@ import { isValidYouTubeVideoId } from '../domain/youtubeTrack';
 
 describe('content integrity across chords, curriculum, routines, songs, and riffs', () => {
   it('has valid core catalog counts and flexible curriculum sizing', () => {
-    expect(CHORDS).toHaveLength(38);
+    expect(CORE_CHORDS).toHaveLength(38);
+    expect(CHORDS.length).toBeGreaterThanOrEqual(125);
     expect(GRADES).toHaveLength(3);
     expect(MODULES).toHaveLength(15);
     expect(LESSONS.length).toBeGreaterThan(0);

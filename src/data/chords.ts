@@ -1,10 +1,15 @@
 import type { ChordDefinition } from '../domain/types';
+import {
+  CHORD_ALIAS_MAP,
+  CORE_ALTERNATE_VOICINGS,
+  EXTENDED_CHORDS,
+} from './justinExtendedChords';
 
 /**
  * 38 essential chords covering Grade 1 -> Grade 3.
  * String order: [String 6 (Low E), String 5 (A), String 4 (D), String 3 (G), String 2 (B), String 1 (High E)]
  */
-export const CHORDS: ChordDefinition[] = [
+const RAW_CORE_CHORDS: ChordDefinition[] = [
   // ==================== GRADE 1: OPEN MAJOR & MINOR ====================
   {
     id: 'A',
@@ -552,10 +557,27 @@ export const CHORDS: ChordDefinition[] = [
   },
 ];
 
+export const CORE_CHORDS: ChordDefinition[] = RAW_CORE_CHORDS.map((c) =>
+  CORE_ALTERNATE_VOICINGS[c.id] ? { ...c, alternateVoicings: CORE_ALTERNATE_VOICINGS[c.id] } : c,
+);
+
+export { EXTENDED_CHORDS, CHORD_ALIAS_MAP };
+
+export const CHORDS: ChordDefinition[] = [...CORE_CHORDS, ...EXTENDED_CHORDS];
+
 export const CHORD_MAP: Record<string, ChordDefinition> = Object.fromEntries(
   CHORDS.map((c) => [c.id, c]),
 );
 
 export function getChordById(id: string): ChordDefinition | undefined {
-  return CHORD_MAP[id];
+  if (Object.prototype.hasOwnProperty.call(CHORD_MAP, id)) {
+    return CHORD_MAP[id];
+  }
+  const canonicalId = Object.prototype.hasOwnProperty.call(CHORD_ALIAS_MAP, id)
+    ? CHORD_ALIAS_MAP[id]
+    : undefined;
+  if (canonicalId && Object.prototype.hasOwnProperty.call(CHORD_MAP, canonicalId)) {
+    return CHORD_MAP[canonicalId];
+  }
+  return undefined;
 }

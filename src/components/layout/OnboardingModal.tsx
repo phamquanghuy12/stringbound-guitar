@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, X } from '@phosphor-icons/react';
-import { CHORDS } from '../../data/chords';
+import { CORE_CHORDS } from '../../data/chords';
 import { MODULES } from '../../data/curriculum';
 import { getRecommendedModuleForKnownChords } from '../../domain/analytics';
 import { useAppStore } from '../../state/useAppStore';
 
-const ONBOARDING_CHORD_POOL = CHORDS.filter((c) => c.grade <= 2).map((c) => c.id);
+const ONBOARDING_CHORD_POOL = CORE_CHORDS.filter((c) => c.grade <= 2).map((c) => c.id);
 
 export function OnboardingModal() {
   const hydrated = useAppStore((s) => s.hydrated);
