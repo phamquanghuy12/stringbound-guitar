@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Microphone, MusicNotes, Trash } from '@phosphor-icons/react';
 import { CORE_CHORDS } from '../../data/chords';
-import { getAnySongById } from '../../data/songLookup';
+import { getAnySongMetaById } from '../../data/songLookup';
 import { getSongRoutePath } from '../../data/songs';
 import {
   analyzeChordDiagnostics,
@@ -48,7 +48,7 @@ export function PracticeLogTab() {
     return Array.from(map.entries())
       .map(([songId, stats]) => ({
         songId,
-        song: getAnySongById(songId),
+        song: getAnySongMetaById(songId),
         stats,
       }))
       .filter((entry): entry is { songId: string; song: NonNullable<typeof entry.song>; stats: typeof entry.stats } =>

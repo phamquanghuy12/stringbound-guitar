@@ -40,11 +40,11 @@ import {
 import type { LoopBounds } from '../audio/lookaheadScheduler';
 import { SongPlaybackEngine } from '../audio/songPlaybackEngine';
 import type { VisualTimelineSource, YouTubeSyncTimeline } from '../audio/youtubeTimeline';
-import { CHORD_MAP } from '../data/chords';
+import { getChordById } from '../data/chords';
 import { isJustinReSongId } from '../data/justinReSongIndex';
 import { getBuiltInSongLyrics } from '../data/songLyrics';
 import { getBuiltInYouTubeTrack } from '../data/songYouTubeTracks';
-import { getAnySongById } from '../data/songLookup';
+import { getAnySongById, resolveAnySongAsync } from '../data/songLookup';
 import { getStrummingPatternById } from '../data/strummingPatterns';
 import { analyzeChordDiagnostics, flattenSongMeasures, getSongScoreHistory } from '../domain/analytics';
 import { shouldIgnoreGlobalShortcut } from '../domain/keyboardShortcuts';
@@ -81,14 +81,47 @@ import { SongAccuracyChart } from '../components/ui/SparklineChart';
 export function SongPlayerPage() {
   const { songId } = useParams<{ songId: string }>();
   const location = useLocation();
-  const song = songId ? getAnySongById(songId) : undefined;
+  const syncSong = songId ? getAnySongById(songId) : undefined;
+  const needsAsyncResolve = Boolean(songId && !syncSong && isJustinReSongId(songId));
+  const [resolvedAsyncSong, setResolvedAsyncSong] = useState<Song | undefined>(undefined);
+  const [asyncError, setAsyncError] = useState(false);
+
+  useEffect(() => {
+    if (!songId || syncSong || !isJustinReSongId(songId)) return;
+    let active = true;
+    setAsyncError(false);
+    void resolveAnySongAsync(songId)
+      .then((found) => {
+        if (active) setResolvedAsyncSong(found);
+      })
+      .catch(() => {
+        if (active) setAsyncError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [songId, syncSong]);
+
+  const song = syncSong ?? (resolvedAsyncSong?.id === songId ? resolvedAsyncSong : undefined);
   const fallbackFromSongRoute = location.pathname.startsWith('/song/') || location.pathname === '/song';
 
   if (!song) {
+    if (needsAsyncResolve && !asyncError) {
+      return (
+        <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+          <div className="h-7 w-64 animate-pulse rounded bg-[var(--bg-subtle)]" />
+          <div className="h-44 w-full animate-pulse rounded-xl bg-[var(--bg-subtle)]" />
+        </div>
+      );
+    }
     return (
       <EmptyState
         title="Không tìm thấy bài hát"
-        description="Bài hát bạn chọn không có trong thư viện Play-Along."
+        description={
+          asyncError
+            ? 'Không thể tải dữ liệu bài hát từ thư viện.'
+            : 'Bài hát bạn chọn không có trong thư viện Play-Along.'
+        }
         action={
           <Link
             to={fallbackFromSongRoute ? '/song' : '/songs'}
@@ -259,7 +292,7 @@ function SongPlayerInner({ song }: { song: Song }) {
       new Set([...song.requiredChordIds, 'A', 'D', 'E', 'G', 'C', 'Am', 'Em', 'Dm']),
     );
     return poolIds
-      .map((id) => CHORD_MAP[id])
+      .map((id) => getChordById(id))
       .filter((c): c is NonNullable<typeof c> => Boolean(c))
       .map((c) => buildChordTemplate(c, capo));
   }, [song.requiredChordIds, capo]);
@@ -723,8 +756,8 @@ function SongPlayerInner({ song }: { song: Song }) {
 
   const currentMeasure = measures[activeBarIndex] ?? measures[0];
   const nextMeasure = measures[activeBarIndex + 1] ?? null;
-  const activeChord = CHORD_MAP[currentMeasure.chordId];
-  const nextChord = nextMeasure ? CHORD_MAP[nextMeasure.chordId] : null;
+  const activeChord = getChordById(currentMeasure.chordId);
+  const nextChord = nextMeasure ? getChordById(nextMeasure.chordId) : null;
   const effectiveBpm =
     audioSource === 'youtube'
       ? Math.round((resolvedYouTubeTrack?.syncBpm ?? song.bpm) * ytPlaybackRate)

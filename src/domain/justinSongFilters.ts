@@ -1,5 +1,5 @@
 import { evaluateSongReadiness, type SongReadiness } from './analytics';
-import type { GradeId, Song, SongStyle } from './types';
+import type { GradeId, Song, SongStyle, TimeSignature } from './types';
 
 export interface JustinSongFilterState {
   readiness: 'all' | 'ready' | 'missing-one';
@@ -8,6 +8,8 @@ export interface JustinSongFilterState {
   sourceModuleTag: string;
   artist?: string;
   genre?: string;
+  timeSignature?: 'all' | TimeSignature;
+  strummingPatternId?: string;
   style: 'all' | SongStyle;
   query: string;
 }
@@ -54,6 +56,24 @@ export function extractJustinGenres(songs: readonly Song[]): string[] {
   return Array.from(unique).sort((a, b) => a.localeCompare(b));
 }
 
+const METER_ORDER: readonly TimeSignature[] = ['4/4', '3/4', '6/8', '12/8', '2/4', '5/4', '6/4', '3/8'];
+
+export function extractJustinTimeSignatures(songs: readonly Song[]): TimeSignature[] {
+  const present = new Set<TimeSignature>();
+  for (const song of songs) {
+    present.add(song.timeSignature);
+  }
+  return METER_ORDER.filter((m) => present.has(m));
+}
+
+export function extractJustinStrummingPatternIds(songs: readonly Song[]): string[] {
+  const unique = new Set<string>();
+  for (const song of songs) {
+    if (song.strummingPatternId) unique.add(song.strummingPatternId);
+  }
+  return Array.from(unique).sort((a, b) => a.localeCompare(b));
+}
+
 export function filterJustinSongs(
   songs: readonly Song[],
   knownChordIds: readonly string[],
@@ -66,6 +86,8 @@ export function filterJustinSongs(
 
   const artistFilter = filters.artist ?? 'all';
   const genreFilter = filters.genre ?? 'all';
+  const tsFilter = filters.timeSignature ?? 'all';
+  const strumFilter = filters.strummingPatternId ?? 'all';
 
   const filtered = evaluated.filter((item) => {
     if (filters.readiness === 'ready' && item.status !== 'ready') return false;
@@ -77,6 +99,8 @@ export function filterJustinSongs(
     }
     if (artistFilter !== 'all' && item.song.artist !== artistFilter) return false;
     if (genreFilter !== 'all' && !(item.song.genres ?? []).includes(genreFilter)) return false;
+    if (tsFilter !== 'all' && item.song.timeSignature !== tsFilter) return false;
+    if (strumFilter !== 'all' && item.song.strummingPatternId !== strumFilter) return false;
     if (filters.style !== 'all' && item.song.style !== filters.style) return false;
     if (q) {
       const hay = [
@@ -85,6 +109,8 @@ export function filterJustinSongs(
         ...(item.song.genres ?? []),
         item.song.subtitleVi,
         item.song.sourceModuleTag ?? '',
+        item.song.timeSignature,
+        item.song.strummingPatternId,
         item.song.requiredChordIds.join(' '),
       ]
         .join(' ')

@@ -11,7 +11,7 @@ import {
   MusicNotes,
 } from '@phosphor-icons/react';
 import { getRiffById } from '../../data/riffs';
-import { getAnySongById } from '../../data/songLookup';
+import { getAnySongMetaById } from '../../data/songLookup';
 import { getSongRoutePath } from '../../data/songs';
 import {
   addDaysISO,
@@ -191,7 +191,7 @@ export function PracticeAnalyticsPanel({
   );
 
   const resolveItem: PracticeItemResolver = useCallback((itemId: string) => {
-    const song = getAnySongById(itemId);
+    const song = getAnySongMetaById(itemId);
     if (song) return { title: song.titleVi, itemKind: 'song' };
     const riff = getRiffById(itemId);
     if (riff) return { title: riff.titleVi, itemKind: 'riff' };

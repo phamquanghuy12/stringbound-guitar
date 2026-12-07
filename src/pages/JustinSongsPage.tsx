@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FunnelX, MagnifyingGlass, MusicNotes, Playlist, Star } from '@phosphor-icons/react';
 import { LESSONS, MODULES, MODULE_MAP, getModuleBadgeLabel } from '../data/curriculum';
 import { loadJustinReSongs } from '../data/justinSongsLoader';
-import type { Song } from '../domain/types';
+import { getStrummingPatternById } from '../data/strummingPatterns';
+import type { Song, TimeSignature } from '../domain/types';
 import {
   summarizeBestScoresBySong,
   summarizeSongPlayCounts,
@@ -12,6 +13,8 @@ import {
   extractJustinArtists,
   extractJustinGenres,
   extractJustinModuleTags,
+  extractJustinStrummingPatternIds,
+  extractJustinTimeSignatures,
   filterJustinSongs,
 } from '../domain/justinSongFilters';
 import { useAppStore } from '../state/useAppStore';
@@ -19,6 +22,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { SongPlayCountBadge } from '../components/ui/SongPlayCountBadge';
 
 const VALID_GRADES = new Set(['1', '2', '3']);
+const PAGE_SIZE = 60;
 
 export function JustinSongsPage() {
   const knownChordIds = useAppStore((s) => s.profile.knownChordIds);
@@ -27,20 +31,37 @@ export function JustinSongsPage() {
   const songPlayEvents = useAppStore((s) => s.songPlayEvents);
   const [searchParams, setSearchParams] = useSearchParams();
   const [justinSongs, setJustinSongs] = useState<Song[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     let active = true;
+    setIsLoading(true);
+    setLoadError(false);
     void loadJustinReSongs()
       .then((songs) => {
-        if (active) setJustinSongs(songs);
+        if (active) {
+          setJustinSongs(songs);
+          setIsLoading(false);
+        }
       })
       .catch(() => {
-        // Handled with full loading/retry UI in Task 5
+        if (active) {
+          setLoadError(true);
+          setIsLoading(false);
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryToken]);
+
+  const filterKey = searchParams.toString();
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [filterKey]);
 
   const bestScoresBySong = useMemo(
     () => summarizeBestScoresBySong(songScoreRecords),
@@ -62,6 +83,10 @@ export function JustinSongsPage() {
   const validJustinArtists = useMemo(() => new Set(justinArtists), [justinArtists]);
   const justinGenres = useMemo(() => extractJustinGenres(justinSongs), [justinSongs]);
   const validJustinGenres = useMemo(() => new Set(justinGenres), [justinGenres]);
+  const justinMeters = useMemo(() => extractJustinTimeSignatures(justinSongs), [justinSongs]);
+  const validJustinMeters = useMemo(() => new Set<string>(justinMeters), [justinMeters]);
+  const justinStrumIds = useMemo(() => extractJustinStrummingPatternIds(justinSongs), [justinSongs]);
+  const validJustinStrumIds = useMemo(() => new Set(justinStrumIds), [justinStrumIds]);
 
   const rawReadiness = searchParams.get('readiness') ?? 'all';
   const readinessFilter: 'all' | 'ready' | 'missing-one' =
@@ -73,7 +98,8 @@ export function JustinSongsPage() {
     | '2'
     | '3';
   const rawModule = searchParams.get('module');
-  const moduleFilter = rawModule && MODULE_MAP[rawModule] ? rawModule : 'all';
+  const moduleFilter =
+    rawModule && Object.prototype.hasOwnProperty.call(MODULE_MAP, rawModule) ? rawModule : 'all';
   const rawSourceModule = searchParams.get('jgModule');
   const sourceModuleFilter =
     rawSourceModule && validJustinModuleTags.has(rawSourceModule) ? rawSourceModule : 'all';
@@ -81,6 +107,11 @@ export function JustinSongsPage() {
   const artistFilter = rawArtist && validJustinArtists.has(rawArtist) ? rawArtist : 'all';
   const rawGenre = searchParams.get('genre');
   const genreFilter = rawGenre && validJustinGenres.has(rawGenre) ? rawGenre : 'all';
+  const rawTs = searchParams.get('ts');
+  const timeSignatureFilter: 'all' | TimeSignature =
+    rawTs && validJustinMeters.has(rawTs) ? (rawTs as TimeSignature) : 'all';
+  const rawStrum = searchParams.get('strum');
+  const strumFilter = rawStrum && validJustinStrumIds.has(rawStrum) ? rawStrum : 'all';
   const query = searchParams.get('q') ?? '';
 
   const setFilterParam = (key: string, value: string) => {
@@ -110,10 +141,13 @@ export function JustinSongsPage() {
         sourceModuleTag: sourceModuleFilter,
         artist: artistFilter,
         genre: genreFilter,
+        timeSignature: timeSignatureFilter,
+        strummingPatternId: strumFilter,
         style: 'all',
         query,
       }),
     [
+      justinSongs,
       knownChordIds,
       readinessFilter,
       gradeFilter,
@@ -121,6 +155,8 @@ export function JustinSongsPage() {
       sourceModuleFilter,
       artistFilter,
       genreFilter,
+      timeSignatureFilter,
+      strumFilter,
       query,
     ],
   );
@@ -132,7 +168,11 @@ export function JustinSongsPage() {
     sourceModuleFilter !== 'all' ||
     artistFilter !== 'all' ||
     genreFilter !== 'all' ||
+    timeSignatureFilter !== 'all' ||
+    strumFilter !== 'all' ||
     query.trim().length > 0;
+
+  const visibleItems = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
 
   const findLessonForChord = (chordId: string) =>
     LESSONS.find((l) => l.newChordIds.includes(chordId)) ?? null;
@@ -305,10 +345,71 @@ export function JustinSongsPage() {
               ))}
             </select>
           </div>
+
+          <div>
+            <label htmlFor="justin-songs-ts" className="sr-only">
+              Lọc theo Số chỉ nhịp (Time Signature)
+            </label>
+            <select
+              id="justin-songs-ts"
+              value={timeSignatureFilter}
+              onChange={(e) => setFilterParam('ts', e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold text-[var(--text-primary)]"
+            >
+              <option value="all">Mọi số chỉ nhịp ({justinMeters.length})</option>
+              {justinMeters.map((m) => (
+                <option key={m} value={m}>
+                  Nhịp {m}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="justin-songs-strum" className="sr-only">
+              Lọc theo Điệu quạt chả (Strumming Pattern)
+            </label>
+            <select
+              id="justin-songs-strum"
+              value={strumFilter}
+              onChange={(e) => setFilterParam('strum', e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold text-[var(--text-primary)]"
+            >
+              <option value="all">Mọi điệu quạt ({justinStrumIds.length})</option>
+              {justinStrumIds.map((sid) => (
+                <option key={sid} value={sid}>
+                  {getStrummingPatternById(sid).nameVi}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Đang tải kho bài hát">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-52 animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+            />
+          ))}
+        </div>
+      ) : loadError ? (
+        <EmptyState
+          title="Không tải được dữ liệu bài hát"
+          description="Kiểm tra kết nối hoặc bấm thử tải lại kho bài hát vừa nhập."
+          action={
+            <button
+              type="button"
+              onClick={() => setRetryToken((v) => v + 1)}
+              className="min-h-11 cursor-pointer rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-bold text-[var(--accent-on-primary)]"
+            >
+              Thử tải lại
+            </button>
+          }
+        />
+      ) : filtered.length === 0 ? (
         <EmptyState
           title="Không có bài hát nào khớp bộ lọc"
           description={`Hãy xóa bộ lọc hoặc tìm từ khóa khác để xem đủ ${justinSongs.length} bài trong tab Song.`}
@@ -323,8 +424,9 @@ export function JustinSongsPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map(({ song, missingChords, status }) => {
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleItems.map(({ song, missingChords, status }) => {
             const stars = songMastery[song.id] ?? 0;
             const missingLesson =
               missingChords.length === 1 ? findLessonForChord(missingChords[0]) : null;
@@ -460,7 +562,23 @@ export function JustinSongsPage() {
               </article>
             );
           })}
-        </div>
+          </div>
+
+          {visibleCount < filtered.length && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-secondary)]">
+                Đang hiển thị {visibleItems.length} / {filtered.length} bài khớp bộ lọc
+              </p>
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                className="min-h-11 cursor-pointer rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+              >
+                Hiển thị thêm {Math.min(PAGE_SIZE, filtered.length - visibleCount)} bài
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

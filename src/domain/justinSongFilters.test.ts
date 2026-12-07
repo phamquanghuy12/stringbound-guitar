@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import rawSongsJson from '../../public/data/justin-re-songs.json?raw';
+import { JUSTIN_RE_SONG_INDEX, getJustinReSongMeta } from '../data/justinReSongIndex';
+import { getAnySongMetaById } from '../data/songLookup';
 import type { Song } from '../domain/types';
 
 const JUSTIN_RE_SONGS: Song[] = JSON.parse(rawSongsJson) as Song[];
@@ -7,6 +9,8 @@ import {
   extractJustinArtists,
   extractJustinGenres,
   extractJustinModuleTags,
+  extractJustinStrummingPatternIds,
+  extractJustinTimeSignatures,
   filterJustinSongs,
 } from './justinSongFilters';
 
@@ -116,5 +120,56 @@ describe('justinSongFilters', () => {
       query: sampleWithArtist.artist!.toLowerCase(),
     });
     expect(queryRes.filtered.some((x) => x.song.id === sampleWithArtist.id)).toBe(true);
+  });
+
+  it('extracts and filters by timeSignature, strummingPatternId, and sync JUSTIN_RE_SONG_INDEX metadata', () => {
+    const grade1Chords = ['A', 'D', 'E', 'Em', 'Am', 'Dm', 'C', 'G'];
+    const meters = extractJustinTimeSignatures(JUSTIN_RE_SONGS);
+    expect(meters).toContain('4/4');
+    expect(meters).toContain('3/4');
+    expect(meters).toContain('12/8');
+
+    const strumIds = extractJustinStrummingPatternIds(JUSTIN_RE_SONGS);
+    expect(strumIds.length).toBeGreaterThanOrEqual(10);
+
+    const waltzRes = filterJustinSongs(JUSTIN_RE_SONGS, grade1Chords, {
+      readiness: 'all',
+      grade: 'all',
+      moduleId: 'all',
+      sourceModuleTag: 'all',
+      artist: 'all',
+      genre: 'all',
+      timeSignature: '3/4',
+      strummingPatternId: 'all',
+      style: 'all',
+      query: '',
+    });
+    expect(waltzRes.filtered.length).toBeGreaterThan(20);
+    for (const item of waltzRes.filtered) {
+      expect(item.song.timeSignature).toBe('3/4');
+    }
+
+    const firstStrumId = strumIds[0];
+    const strumRes = filterJustinSongs(JUSTIN_RE_SONGS, grade1Chords, {
+      readiness: 'all',
+      grade: 'all',
+      moduleId: 'all',
+      sourceModuleTag: 'all',
+      artist: 'all',
+      genre: 'all',
+      timeSignature: 'all',
+      strummingPatternId: firstStrumId,
+      style: 'all',
+      query: '',
+    });
+    expect(strumRes.filtered.length).toBeGreaterThan(0);
+    for (const item of strumRes.filtered) {
+      expect(item.song.strummingPatternId).toBe(firstStrumId);
+    }
+
+    // Sync index resolves title & artist for PracticeAnalyticsPanel without full JSON
+    const firstIndex = JUSTIN_RE_SONG_INDEX[0];
+    expect(getJustinReSongMeta(firstIndex.id)?.barCount).toBeGreaterThanOrEqual(4);
+    expect(getAnySongMetaById(firstIndex.id)?.titleVi).toBe(firstIndex.titleVi);
   });
 });
