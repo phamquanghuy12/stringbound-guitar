@@ -15,6 +15,7 @@ import {
   Play,
   Repeat,
   SlidersHorizontal,
+  SpeakerHigh,
   Star,
   Trash,
   TrendUp,
@@ -37,7 +38,7 @@ import {
   detectPitchYIN,
   sensitivityToMinRms,
 } from '../audio/dsp/yinPitch';
-import type { LoopBounds } from '../audio/lookaheadScheduler';
+import { getBarDurationSeconds, type LoopBounds } from '../audio/lookaheadScheduler';
 import { SongPlaybackEngine } from '../audio/songPlaybackEngine';
 import type { VisualTimelineSource, YouTubeSyncTimeline } from '../audio/youtubeTimeline';
 import { getChordById } from '../data/chords';
@@ -46,11 +47,12 @@ import { getBuiltInSongLyrics } from '../data/songLyrics';
 import { getBuiltInYouTubeTrack } from '../data/songYouTubeTracks';
 import { getAnySongById, resolveAnySongAsync } from '../data/songLookup';
 import { getStrummingPatternById } from '../data/strummingPatterns';
+import { getBandBackingTrackForSong } from '../data/bandBackingTracks';
 import { analyzeChordDiagnostics, flattenSongMeasures, getSongScoreHistory } from '../domain/analytics';
 import { shouldIgnoreGlobalShortcut } from '../domain/keyboardShortcuts';
 import { resolveSongLyrics } from '../domain/lyrics';
 import { frequencyToPitchInfo, transposeChordSymbol } from '../domain/musicTheory';
-import type { MicSensitivity, Song, SongAudioSource } from '../domain/types';
+import type { BandTrackKind, MicSensitivity, Song, SongAudioSource, StrummingPattern } from '../domain/types';
 import { resolveYouTubeTrackConfig } from '../domain/youtubeTrack';
 import { useActivePlaybackTimer } from '../hooks/useActivePlaybackTimer';
 import { useMicStream } from '../hooks/useMicStream';
@@ -226,6 +228,22 @@ function SongPlayerInner({ song }: { song: Song }) {
   const [ytIsPlaying, setYtIsPlaying] = useState(false);
   const [ytPlaybackRate, setYtPlaybackRate] = useState(1);
   const ytControllerRef = useRef<YouTubeVocalController | null>(null);
+  const bandAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Real-band backing track state (source === 'band')
+  const [bandTrackKind, setBandTrackKind] = useState<BandTrackKind>('backing');
+  const [bandSpeed, setBandSpeed] = useState(1);
+  const bandBackingTrack = useMemo(
+    () => (audioSource === 'band' ? getBandBackingTrackForSong(song, bandTrackKind) : null),
+    [audioSource, bandTrackKind, song],
+  );
+  const bandVariant =
+    bandBackingTrack && bandBackingTrack.variants.length > 0
+      ? bandBackingTrack.variants.find((v) => v.speed === bandSpeed) ??
+        bandBackingTrack.variants[bandBackingTrack.variants.length - 1]
+      : null;
+  const bandStreamUrl = bandVariant?.url ?? null;
+  const bandHasTrack = bandBackingTrack !== null;
 
   const [viewMode, setViewMode] = useState<'highway' | 'grid'>('highway');
   const [isPlaying, setIsPlaying] = useState(false);
@@ -466,12 +484,43 @@ function SongPlayerInner({ song }: { song: Song }) {
   }, [engine, activeLoop]);
 
   useEffect(() => {
+    // Real-band backing source: band track carries guitar/drums itself -> silence offline synth layers
     const effectiveMixer =
-      mic.isActive && autoMuteGuitar
-        ? { ...audioMixer, guitar: 0 }
-        : audioMixer;
+      audioSource === 'band'
+        ? { guitar: 0, drums: 0, click: 0 }
+        : mic.isActive && autoMuteGuitar
+          ? { ...audioMixer, guitar: 0 }
+          : audioMixer;
     engine?.setMixer(effectiveMixer);
-  }, [engine, audioMixer, mic.isActive, autoMuteGuitar]);
+  }, [engine, audioMixer, mic.isActive, autoMuteGuitar, audioSource]);
+
+  // Real-band backing track element: load stream URL when source/kind/song/speed changes
+  useEffect(() => {
+    const bandEl = bandAudioRef.current;
+    if (!bandEl) return;
+    if (audioSource !== 'band') {
+      bandEl.pause();
+      bandEl.removeAttribute('src');
+      bandEl.load();
+      return;
+    }
+    if (!bandStreamUrl) return;
+    bandEl.src = bandStreamUrl;
+    bandEl.playbackRate = bandSpeed;
+    bandEl.volume = 0.9;
+  }, [audioSource, bandStreamUrl, bandSpeed]);
+
+  // Mirror engine play/pause state onto the real-band <audio> element
+  useEffect(() => {
+    if (audioSource !== 'band') return;
+    const bandEl = bandAudioRef.current;
+    if (!bandEl) return;
+    if (isPlaying) {
+      void bandEl.play().catch(() => undefined);
+    } else {
+      bandEl.pause();
+    }
+  }, [audioSource, isPlaying]);
 
   // Realtime Mic DSP loop (~25Hz chromagram + YIN note hint + RMS meter)
   useEffect(() => {
@@ -619,6 +668,18 @@ function SongPlayerInner({ song }: { song: Song }) {
       setYtIsPlaying(false);
       setIsCountIn(false);
     }
+    if (nextSource === 'band') {
+      // Band backing takes over the timeline; stop offline synth scheduler cleanly
+      engineRef.current?.pause();
+    }
+    if (nextSource !== 'band') {
+      const el = bandAudioRef.current;
+      if (el) {
+        el.pause();
+        el.removeAttribute('src');
+        el.load?.();
+      }
+    }
     setAudioSource(nextSource);
   }, [audioSource]);
 
@@ -641,11 +702,48 @@ function SongPlayerInner({ song }: { song: Song }) {
     if (!eng) return;
     if (isPlaying) {
       eng.pause();
+      bandAudioRef.current?.pause();
     } else {
       setShowChordSummary(false);
-      await eng.play(true);
+      // Real-band backing track plays straight into the song timeline (no synthetic count-in)
+      await eng.play(audioSource === 'band' ? false : true);
+      if (audioSource === 'band') {
+        const bandEl = bandAudioRef.current;
+        if (bandEl) {
+          void bandEl.play().catch(() => undefined);
+        }
+      }
     }
   }, [audioSource, ytIsPlaying, isPlaying]);
+
+  // Real-band backing track -> map 0-based bar index to absolute seconds in the band stream
+  const bandBarStartSeconds = useCallback(
+    (barIndex: number): number => {
+      const tempoMult = tempoPercentRef.current / 100;
+      const measurePatterns: StrummingPattern[] = [];
+      const upto = Math.min(Math.max(0, barIndex), measures.length);
+      for (let i = 0; i < upto; i += 1) {
+        const m = measures[i];
+        const p =
+          m.strummingPatternId && m.strummingPatternId !== pattern.id
+            ? getStrummingPatternById(m.strummingPatternId)
+            : pattern;
+        measurePatterns.push(p);
+      }
+      let acc = 0;
+      for (const p of measurePatterns) {
+        acc += getBarDurationSeconds({
+          bpm: song.bpm,
+          tempoMultiplier: tempoMult,
+          beatsPerBar: p.beatsPerBar,
+          subdivision: p.subdivision,
+          shuffleRatio: p.shuffleRatio,
+        });
+      }
+      return acc;
+    },
+    [measures, pattern, song.bpm],
+  );
 
   const handleRestart = useCallback(async () => {
     const startBar = activeLoop ? activeLoop.startBar : 0;
@@ -665,8 +763,16 @@ function SongPlayerInner({ song }: { song: Song }) {
       resetChordScoring();
     }
     setActiveBarIndex(startBar);
-    await eng.play(true);
-  }, [audioSource, activeLoop, mic.isActive, resetChordScoring]);
+    // Real-band backing plays straight into the song timeline (no synthetic count-in)
+    await eng.play(audioSource === 'band' ? false : true);
+    if (audioSource === 'band') {
+      const bandEl = bandAudioRef.current;
+      if (bandEl && bandStreamUrl) {
+        bandEl.currentTime = bandBarStartSeconds(startBar);
+        void bandEl.play().catch(() => undefined);
+      }
+    }
+  }, [audioSource, activeLoop, mic.isActive, resetChordScoring, bandBarStartSeconds, bandStreamUrl]);
 
   const handleLogScoredSong = useCallback(async () => {
     const sc = chordScorerRef.current?.getSummary();
@@ -708,10 +814,44 @@ function SongPlayerInner({ song }: { song: Song }) {
         chordScorerRef.current?.markDiscontinuity();
       }
       engineRef.current?.seekToBar(barIndex);
+      if (audioSource === 'band') {
+        const bandEl = bandAudioRef.current;
+        if (bandEl && bandStreamUrl) {
+          bandEl.currentTime = bandBarStartSeconds(barIndex);
+          if (isPlayingRef.current) {
+            void bandEl.play().catch(() => undefined);
+          }
+        }
+      }
     }
     setActiveBarIndex(barIndex);
     setIsCountIn(false);
-  }, [audioSource]);
+  }, [audioSource, bandBarStartSeconds, bandStreamUrl]);
+
+  // Keep real-band element position in sync with engine timeline (covers A-B loop + drift)
+  useEffect(() => {
+    if (audioSource !== 'band' || !effectiveIsPlaying) return;
+    let lastBarIndex = -1;
+    const id = setInterval(() => {
+      const bandEl = bandAudioRef.current;
+      const eng = engineRef.current;
+      const snap = eng?.getVisualSnapshot();
+      if (!bandEl || !snap) return;
+      const barIdx = Math.max(0, Math.floor(snap.barFloat));
+      if (barIdx !== lastBarIndex) {
+        lastBarIndex = barIdx;
+        const target = bandBarStartSeconds(barIdx);
+        if (Math.abs(bandEl.currentTime - target) > 0.05) {
+          try {
+            bandEl.currentTime = target;
+          } catch {
+            // transient media-element seek failure; next tick will retry
+          }
+        }
+      }
+    }, 120);
+    return () => clearInterval(id);
+  }, [audioSource, effectiveIsPlaying, bandBarStartSeconds]);
 
   // Hands-free desktop shortcuts: Space (play/pause), R (restart), L (loop), C (lyrics), M (mic), Up/Down (tempo)
   useEffect(() => {
@@ -790,6 +930,15 @@ function SongPlayerInner({ song }: { song: Song }) {
 
   return (
     <div className="space-y-5">
+      {/* Real-band backing track audio element (BandFull = band+vocals | BandNoVocals = real band) */}
+      <audio
+        ref={bandAudioRef}
+        preload="none"
+        className="hidden"
+        aria-hidden="true"
+        data-testid="band-backing-audio"
+      />
+
       {/* Top Song Meta & Mode Switch */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -898,17 +1047,104 @@ function SongPlayerInner({ song }: { song: Song }) {
               <YoutubeLogo size={16} weight={audioSource === 'youtube' ? 'fill' : 'regular'} aria-hidden="true" />
               <span>Giọng ca sĩ (YouTube)</span>
             </button>
+            <button
+              type="button"
+              aria-pressed={audioSource === 'band'}
+              onClick={() => handleSwitchAudioSource('band')}
+              className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors ${
+                audioSource === 'band'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-on-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <SpeakerHigh size={15} weight={audioSource === 'band' ? 'fill' : 'regular'} aria-hidden="true" />
+              <span>Real-Band Backing Track</span>
+            </button>
           </div>
         </div>
 
         <span className="text-xs text-[var(--text-secondary)]">
-          {resolvedYouTubeTrack
-            ? resolvedYouTubeTrack.isCustom
+          {audioSource === 'band' ? (
+            bandBackingTrack ? (
+              bandBackingTrack.streamType === 'BandFull'
+                ? 'Real-band vocal track đã sẵn (Band + Giọng ca) — dùng cho Vocal Track.'
+                : 'Real-band backing track đã sẵn (Band thuần, bạn tự hát / tự chơi).'
+            ) : (
+              'Chưa có Real-Band backing track cho bài này — đang dùng Nhạc đệm Synth (Offline).'
+            )
+          ) : resolvedYouTubeTrack ? (
+            resolvedYouTubeTrack.isCustom
               ? 'Đã gắn link YouTube cá nhân'
               : `Có sẵn bản gốc: ${resolvedYouTubeTrack.artistLabel}`
-            : 'Chưa gắn video — bấm Giọng ca sĩ (YouTube) để dán link bất kỳ'}
+          ) : (
+            'Chưa gắn video — bấm Giọng ca sĩ (YouTube) để dán link bất kỳ'
+          )}
         </span>
       </div>
+
+      {/* Real-Band Backing Track controls (source === 'band') */}
+      {audioSource === 'band' && (
+        <section
+          role="region"
+          aria-label="Cấu hình Real-Band Backing Track"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-[var(--text-secondary)]">Loại track:</span>
+            <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
+              <button
+                type="button"
+                aria-pressed={bandTrackKind === 'backing'}
+                disabled={!bandHasTrack}
+                onClick={() => setBandTrackKind('backing')}
+                className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  bandTrackKind === 'backing'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>Real-Band Backing (Band, không MC)</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={bandTrackKind === 'vocal'}
+                disabled={!bandHasTrack}
+                onClick={() => setBandTrackKind('vocal')}
+                className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  bandTrackKind === 'vocal'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>Vocal (Band + Giọng ca)</span>
+              </button>
+            </div>
+          </div>
+
+          {bandBackingTrack && bandVariant && bandBackingTrack.variants.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[var(--text-secondary)]">Tốc độ:</span>
+              <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
+                {bandBackingTrack.variants.map((v) => (
+                  <button
+                    key={v.speed}
+                    type="button"
+                    aria-pressed={bandSpeed === v.speed}
+                    onClick={() => setBandSpeed(v.speed)}
+                    className={`inline-flex min-h-10 cursor-pointer items-center rounded-md px-2.5 text-xs font-bold transition-colors ${
+                      bandSpeed === v.speed
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className="font-mono-num">{v.speed}×</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      )}
 
       {/* Embedded YouTube Vocal Player & Sync Calibration Dock */}
       {audioSource === 'youtube' && (

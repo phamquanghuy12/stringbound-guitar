@@ -258,7 +258,16 @@ export interface AudioMixerSettings {
 }
 
 export type MicSensitivity = 'low' | 'medium' | 'high';
-export type SongAudioSource = 'synth' | 'youtube';
+/**
+ * Audio sources for the play-along backing sound:
+ * - 'synth'  : offline synthesized guitar + drums backing (default practice mode)
+ * - 'youtube': real singer vocals track (YouTube, with sync calibration)
+ * - 'band'   : real-band backing track (Musopia BandFull = band+vocals, or BandNoVocals = real band instrumental)
+ */
+export type SongAudioSource = 'synth' | 'youtube' | 'band';
+
+/** Which real-band stream to play when `SongAudioSource === 'band'`. */
+export type BandTrackKind = 'vocal' | 'backing';
 
 export interface CustomYouTubeTrack {
   videoId: string;
