@@ -1,0 +1,70 @@
+import { evaluateSongReadiness, type SongReadiness } from './analytics';
+import type { GradeId, Song, SongStyle } from './types';
+
+export interface JustinSongFilterState {
+  readiness: 'all' | 'ready' | 'missing-one';
+  grade: 'all' | '1' | '2' | '3';
+  moduleId: string;
+  sourceModuleTag: string;
+  style: 'all' | SongStyle;
+  query: string;
+}
+
+export interface JustinSongFilterResult {
+  evaluated: SongReadiness[];
+  filtered: SongReadiness[];
+  readyCount: number;
+  missingOneCount: number;
+}
+
+function parseModuleTagNumber(tag: string): number {
+  const match = /(\d+)/.exec(tag);
+  return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+}
+
+export function extractJustinModuleTags(songs: readonly Song[]): string[] {
+  const unique = new Set<string>();
+  for (const song of songs) {
+    if (song.sourceModuleTag) unique.add(song.sourceModuleTag);
+  }
+  return Array.from(unique).sort(
+    (a, b) => parseModuleTagNumber(a) - parseModuleTagNumber(b) || a.localeCompare(b),
+  );
+}
+
+export function filterJustinSongs(
+  songs: readonly Song[],
+  knownChordIds: readonly string[],
+  filters: JustinSongFilterState,
+): JustinSongFilterResult {
+  const evaluated = songs.map((song) => evaluateSongReadiness(song, knownChordIds));
+  const readyCount = evaluated.filter((e) => e.status === 'ready').length;
+  const missingOneCount = evaluated.filter((e) => e.status === 'missing-one').length;
+  const q = filters.query.trim().toLowerCase();
+
+  const filtered = evaluated.filter((item) => {
+    if (filters.readiness === 'ready' && item.status !== 'ready') return false;
+    if (filters.readiness === 'missing-one' && item.status !== 'missing-one') return false;
+    if (filters.grade !== 'all' && item.song.grade !== (Number(filters.grade) as GradeId)) return false;
+    if (filters.moduleId !== 'all' && item.song.moduleId !== filters.moduleId) return false;
+    if (filters.sourceModuleTag !== 'all' && item.song.sourceModuleTag !== filters.sourceModuleTag) {
+      return false;
+    }
+    if (filters.style !== 'all' && item.song.style !== filters.style) return false;
+    if (q) {
+      const hay = [
+        item.song.titleVi,
+        item.song.artist ?? '',
+        item.song.subtitleVi,
+        item.song.sourceModuleTag ?? '',
+        item.song.requiredChordIds.join(' '),
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  return { evaluated, filtered, readyCount, missingOneCount };
+}

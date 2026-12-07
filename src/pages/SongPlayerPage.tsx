@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowClockwise,
   ArrowLeft,
@@ -41,9 +41,10 @@ import type { LoopBounds } from '../audio/lookaheadScheduler';
 import { SongPlaybackEngine } from '../audio/songPlaybackEngine';
 import type { VisualTimelineSource, YouTubeSyncTimeline } from '../audio/youtubeTimeline';
 import { CHORD_MAP } from '../data/chords';
+import { isJustinReSongId } from '../data/justinReSongs';
 import { getBuiltInSongLyrics } from '../data/songLyrics';
 import { getBuiltInYouTubeTrack } from '../data/songYouTubeTracks';
-import { getSongById } from '../data/songs';
+import { getAnySongById } from '../data/songs';
 import { getStrummingPatternById } from '../data/strummingPatterns';
 import { analyzeChordDiagnostics, flattenSongMeasures, getSongScoreHistory } from '../domain/analytics';
 import { shouldIgnoreGlobalShortcut } from '../domain/keyboardShortcuts';
@@ -79,7 +80,9 @@ import { SongAccuracyChart } from '../components/ui/SparklineChart';
 
 export function SongPlayerPage() {
   const { songId } = useParams<{ songId: string }>();
-  const song = songId ? getSongById(songId) : undefined;
+  const location = useLocation();
+  const song = songId ? getAnySongById(songId) : undefined;
+  const fallbackFromSongRoute = location.pathname.startsWith('/song/') || location.pathname === '/song';
 
   if (!song) {
     return (
@@ -88,10 +91,10 @@ export function SongPlayerPage() {
         description="Bài hát bạn chọn không có trong thư viện Play-Along."
         action={
           <Link
-            to="/songs"
+            to={fallbackFromSongRoute ? '/song' : '/songs'}
             className="inline-flex min-h-11 items-center rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-bold text-[var(--accent-on-primary)] no-underline"
           >
-            Quay về Kho bài hát
+            {fallbackFromSongRoute ? 'Quay về tab Song' : 'Quay về Kho bài hát'}
           </Link>
         }
       />
@@ -727,22 +730,29 @@ function SongPlayerInner({ song }: { song: Song }) {
       ? Math.round((resolvedYouTubeTrack?.syncBpm ?? song.bpm) * ytPlaybackRate)
       : Math.round((song.bpm * tempoPercent) / 100);
 
+  const isImportedJustinSong = isJustinReSongId(song.id);
+  const backPath = isImportedJustinSong ? '/song' : '/songs';
+  const backLabel = isImportedJustinSong
+    ? `Tab Song · Grade ${song.grade}`
+    : `Kho bài hát · Grade ${song.grade}`;
+
   return (
     <div className="space-y-5">
       {/* Top Song Meta & Mode Switch */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <Link
-            to="/songs"
+            to={backPath}
             className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] no-underline hover:text-[var(--accent-primary)]"
           >
             <ArrowLeft size={14} aria-hidden="true" />
-            <span>Kho bài hát · Grade {song.grade}</span>
+            <span>{backLabel}</span>
           </Link>
           <h1 className="truncate text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
             {song.titleVi}
           </h1>
           <p className="text-xs text-[var(--text-secondary)]">
+            {song.artist ? `${song.artist} · ` : ''}
             {pattern.nameVi} · Giọng gốc {song.key}
             {capo > 0 ? ` · Capo ngăn ${capo} (vang giọng ${transposeChordSymbol(song.key, capo)})` : ''}
           </p>

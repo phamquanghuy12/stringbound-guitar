@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Microphone, MusicNotes, Trash } from '@phosphor-icons/react';
 import { CHORDS } from '../../data/chords';
-import { getSongById } from '../../data/songs';
+import { getAnySongById, getSongRoutePath } from '../../data/songs';
 import {
   analyzeChordDiagnostics,
   buildOmcDrillRecommendations,
@@ -47,7 +47,7 @@ export function PracticeLogTab() {
     return Array.from(map.entries())
       .map(([songId, stats]) => ({
         songId,
-        song: getSongById(songId),
+        song: getAnySongById(songId),
         stats,
       }))
       .filter((entry): entry is { songId: string; song: NonNullable<typeof entry.song>; stats: typeof entry.stats } =>
@@ -183,7 +183,7 @@ export function PracticeLogTab() {
               {songBestEntries.map(({ song, stats }) => (
                 <Link
                   key={song.id}
-                  to={`/songs/${song.id}`}
+                  to={getSongRoutePath(song.id)}
                   className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-xs no-underline transition-colors hover:border-[var(--accent-primary)]"
                 >
                   <div className="min-w-0">

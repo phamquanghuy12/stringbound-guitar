@@ -11,7 +11,7 @@ import {
   MusicNotes,
 } from '@phosphor-icons/react';
 import { getRiffById } from '../../data/riffs';
-import { getSongById } from '../../data/songs';
+import { getAnySongById, getSongRoutePath } from '../../data/songs';
 import {
   addDaysISO,
   formatDurationCompact,
@@ -82,7 +82,7 @@ function SongBreakdownList({
     <div className="space-y-2">
       <ul className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5">
         {visible.map((item) => {
-          const href = item.itemKind === 'riff' ? `/riffs/${item.itemId}` : `/songs/${item.itemId}`;
+          const href = item.itemKind === 'riff' ? `/riffs/${item.itemId}` : getSongRoutePath(item.itemId);
           return (
             <li key={`${item.itemKind}:${item.itemId}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <div className="min-w-0 flex-1">
@@ -190,7 +190,7 @@ export function PracticeAnalyticsPanel({
   );
 
   const resolveItem: PracticeItemResolver = useCallback((itemId: string) => {
-    const song = getSongById(itemId);
+    const song = getAnySongById(itemId);
     if (song) return { title: song.titleVi, itemKind: 'song' };
     const riff = getRiffById(itemId);
     if (riff) return { title: riff.titleVi, itemKind: 'riff' };
@@ -696,7 +696,7 @@ export function PracticeAnalyticsPanel({
                 {monthInspectedDaySummary.songBreakdown.slice(0, 6).map((item) => (
                   <Link
                     key={`${item.itemKind}:${item.itemId}`}
-                    to={item.itemKind === 'riff' ? `/riffs/${item.itemId}` : `/songs/${item.itemId}`}
+                    to={item.itemKind === 'riff' ? `/riffs/${item.itemId}` : getSongRoutePath(item.itemId)}
                     className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] no-underline hover:border-[var(--accent-primary)]"
                   >
                     <span className="truncate max-w-44">{item.title}</span>

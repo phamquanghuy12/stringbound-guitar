@@ -8,6 +8,7 @@ import {
   Metronome,
   Moon,
   MusicNotes,
+  Playlist,
   SidebarSimple,
   Sun,
   Timer,
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Hôm nay', icon: House, end: true },
   { to: '/learn', label: 'Lộ trình', icon: BookOpenText, end: false },
   { to: '/songs', label: 'Bài hát', icon: MusicNotes, end: false },
+  { to: '/song', label: 'Song', icon: Playlist, end: false },
   { to: '/practice', label: 'Luyện tập', icon: Timer, end: false },
   { to: '/tools', label: 'Công cụ', icon: Wrench, end: false },
 ] as const;
@@ -39,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setTheme = useAppStore((s) => s.setTheme);
 
   // Auto-collapse sidebar on full-focus Play-Along player route for maximum music-stand width
-  const isSongPlayerRoute = /^\/songs\/[^/]+/.test(location.pathname);
+  const isSongPlayerRoute = /^\/(songs|song)\/[^/]+/.test(location.pathname);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [quickTool, setQuickTool] = useState<'tuner' | 'metronome' | null>(null);
 
@@ -234,10 +236,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar (5 top destinations, >=44px touch targets) */}
+      {/* Mobile Bottom Tab Bar (6 top destinations, >=44px touch targets) */}
       <nav
         aria-label="Điều hướng di động"
-        className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+        className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-6 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -247,7 +249,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold no-underline transition-colors ${
+                `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold no-underline transition-colors sm:text-[11px] ${
                   isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
                 }`
               }

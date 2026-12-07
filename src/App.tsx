@@ -10,6 +10,9 @@ const LessonDetailPage = lazy(() =>
   import('./pages/LessonDetailPage').then((m) => ({ default: m.LessonDetailPage })),
 );
 const SongsPage = lazy(() => import('./pages/SongsPage').then((m) => ({ default: m.SongsPage })));
+const JustinSongsPage = lazy(() =>
+  import('./pages/JustinSongsPage').then((m) => ({ default: m.JustinSongsPage })),
+);
 const SongPlayerPage = lazy(() =>
   import('./pages/SongPlayerPage').then((m) => ({ default: m.SongPlayerPage })),
 );
@@ -63,6 +66,8 @@ export function App() {
               <Route path="/learn/:lessonId" element={<LessonDetailPage />} />
               <Route path="/songs" element={<SongsPage />} />
               <Route path="/songs/:songId" element={<SongPlayerPage />} />
+              <Route path="/song" element={<JustinSongsPage />} />
+              <Route path="/song/:songId" element={<SongPlayerPage />} />
               <Route path="/riffs/:riffId" element={<RiffPlayerPage />} />
               <Route path="/practice" element={<PracticePage />} />
               <Route path="/tools" element={<ToolsPage />} />
