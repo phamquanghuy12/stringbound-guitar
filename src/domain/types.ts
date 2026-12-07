@@ -129,6 +129,8 @@ export interface Song {
   id: string;
   titleVi: string;
   subtitleVi: string;
+  artist?: string;
+  sourceModuleTag?: string;
   grade: GradeId;
   moduleId?: string;
   style: SongStyle;

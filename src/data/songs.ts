@@ -1,4 +1,5 @@
 import type { Song } from '../domain/types';
+import { getJustinReSongById, isJustinReSongId } from './justinReSongs';
 
 /**
  * 44 built-in copyright-safe practice songs:
@@ -1702,6 +1703,14 @@ export const SONG_MAP: Record<string, Song> = Object.fromEntries(SONGS.map((s) =
 
 export function getSongById(id: string): Song | undefined {
   return Object.prototype.hasOwnProperty.call(SONG_MAP, id) ? SONG_MAP[id] : undefined;
+}
+
+export function getAnySongById(id: string): Song | undefined {
+  return getSongById(id) ?? getJustinReSongById(id);
+}
+
+export function getSongRoutePath(songId: string): string {
+  return isJustinReSongId(songId) ? `/song/${songId}` : `/songs/${songId}`;
 }
 
 export function getSongsByModuleId(moduleId: string): Song[] {
