@@ -107,6 +107,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               </NavLink>
             );
           })}
+
+          {!effectiveCollapsed && (
+            <div className="mt-3 space-y-0.5 border-t border-[var(--border-subtle)] pt-3">
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                Thư viện công cụ
+              </p>
+              {[
+                { to: '/tools?tab=strumming', label: 'Strumming Patterns' },
+                { to: '/tools?tab=time-signatures', label: 'Time Signatures' },
+                { to: '/tools?tab=collections', label: 'Chord Collections' },
+              ].map((sub) => (
+                <Link
+                  key={sub.to}
+                  to={sub.to}
+                  className="flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-[var(--text-secondary)] no-underline transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                >
+                  {sub.label}
+                </Link>
+              ))}
+            </div>
+          )}
         </nav>
 
         <div className="border-t border-[var(--border-subtle)] p-2.5">

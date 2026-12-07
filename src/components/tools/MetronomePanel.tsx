@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { HandTap, Minus, Pause, Play, Plus } from '@phosphor-icons/react';
 import { CHORDS } from '../../data/chords';
 import { getStrummingPatternById, STRUMMING_PATTERNS } from '../../data/strummingPatterns';
@@ -23,6 +23,14 @@ export function MetronomePanel({
   const [chordId, setChordId] = useState<string>(initialChordId ?? '');
   const [playStrumAudio, setPlayStrumAudio] = useState(true);
   const [accentBeatOne, setAccentBeatOne] = useState(true);
+
+  useEffect(() => {
+    if (initialPatternId) setPatternId(initialPatternId);
+  }, [initialPatternId]);
+
+  useEffect(() => {
+    if (initialChordId !== undefined) setChordId(initialChordId ?? '');
+  }, [initialChordId]);
 
   const bpmRangeId = useId();
   const patternSelectId = useId();
@@ -163,7 +171,7 @@ export function MetronomePanel({
             className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
           >
             <option value="">Chỉ tiếng quạt câm (Percussive Mute)</option>
-            {CHORDS.slice(0, 16).map((c) => (
+            {CHORDS.map((c) => (
               <option key={c.id} value={c.id}>
                 Hợp âm {c.symbol} — {c.nameVi}
               </option>

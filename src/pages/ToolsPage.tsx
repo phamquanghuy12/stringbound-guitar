@@ -1,18 +1,28 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, MagnifyingGlass, SpeakerHigh } from '@phosphor-icons/react';
 import { guitarVoice } from '../audio/guitarVoice';
-import { CHORDS, CHORD_MAP } from '../data/chords';
+import { CHORDS, getChordById } from '../data/chords';
 import { SCALES } from '../domain/musicTheory';
-import type { ChordCategory } from '../domain/types';
+import type { ChordCategory, ChordDefinition } from '../domain/types';
 import { useAppStore } from '../state/useAppStore';
 import { ChordDiagram } from '../components/guitar/ChordDiagram';
 import { Fretboard } from '../components/guitar/Fretboard';
+import { ChordCollectionsPanel } from '../components/tools/ChordCollectionsPanel';
 import { MetronomePanel } from '../components/tools/MetronomePanel';
+import { StrummingPatternsPanel } from '../components/tools/StrummingPatternsPanel';
+import { TimeSignaturesPanel } from '../components/tools/TimeSignaturesPanel';
 import { TunerPanel } from '../components/tools/TunerPanel';
 
-type ToolsTab = 'tuner' | 'metronome' | 'chords';
-const VALID_TOOLS_TABS: readonly ToolsTab[] = ['tuner', 'metronome', 'chords'];
+type ToolsTab = 'tuner' | 'metronome' | 'chords' | 'strumming' | 'time-signatures' | 'collections';
+const VALID_TOOLS_TABS: readonly ToolsTab[] = [
+  'tuner',
+  'metronome',
+  'chords',
+  'strumming',
+  'time-signatures',
+  'collections',
+];
 
 const CATEGORY_LABELS: Record<ChordCategory, string> = {
   'open-major': 'Mở Trưởng',
@@ -37,10 +47,30 @@ export function ToolsPage() {
   const toggleKnownChord = useAppStore((s) => s.toggleKnownChord);
 
   const [categoryFilter, setCategoryFilter] = useState<'all' | ChordCategory>('all');
+  const [knownFilter, setKnownFilter] = useState<'all' | 'known' | 'unknown'>('all');
   const [chordQuery, setChordQuery] = useState('');
-  const [selectedChordId, setSelectedChordId] = useState('A');
+  const rawChordParam = searchParams.get('chord');
+  const [selectedChordId, setSelectedChordId] = useState(() => {
+    if (rawChordParam) {
+      const resolved = getChordById(rawChordParam);
+      if (resolved) return resolved.id;
+    }
+    return 'A';
+  });
+  const [selectedVoicingIdx, setSelectedVoicingIdx] = useState(-1);
   const [fretboardMode, setFretboardMode] = useState<'chord' | 'scale'>('chord');
   const [selectedScaleId, setSelectedScaleId] = useState(SCALES[0].id);
+
+  useEffect(() => {
+    if (rawChordParam) {
+      const resolved = getChordById(rawChordParam);
+      if (resolved) {
+        setSelectedChordId(resolved.id);
+        setSelectedVoicingIdx(-1);
+        setFretboardMode('chord');
+      }
+    }
+  }, [rawChordParam]);
 
   const setTab = (tab: ToolsTab) => {
     setSearchParams({ tab }, { replace: true });
@@ -50,14 +80,30 @@ export function ToolsPage() {
     const q = chordQuery.trim().toLowerCase();
     return CHORDS.filter((c) => {
       if (categoryFilter !== 'all' && c.category !== categoryFilter) return false;
-      if (q && !`${c.symbol} ${c.nameVi}`.toLowerCase().includes(q)) return false;
+      const isKnown = knownChordIds.includes(c.id);
+      if (knownFilter === 'known' && !isKnown) return false;
+      if (knownFilter === 'unknown' && isKnown) return false;
+      if (q && !`${c.id} ${c.symbol} ${c.nameVi}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [categoryFilter, chordQuery]);
+  }, [categoryFilter, knownFilter, chordQuery, knownChordIds]);
 
-  const activeChord = CHORD_MAP[selectedChordId] ?? CHORDS[0];
+  const baseChord = getChordById(selectedChordId) ?? CHORDS[0];
+  const alternateVoicing =
+    selectedVoicingIdx >= 0 && baseChord.alternateVoicings?.[selectedVoicingIdx]
+      ? baseChord.alternateVoicings[selectedVoicingIdx]
+      : null;
+  const activeChord: ChordDefinition = alternateVoicing
+    ? {
+        ...baseChord,
+        frets: alternateVoicing.frets,
+        fingers: alternateVoicing.fingers,
+        baseFret: alternateVoicing.baseFret,
+        barres: alternateVoicing.barres,
+      }
+    : baseChord;
   const activeScale = SCALES.find((s) => s.id === selectedScaleId) ?? SCALES[0];
-  const isKnown = knownChordIds.includes(activeChord.id);
+  const isKnown = knownChordIds.includes(baseChord.id);
 
   return (
     <div className="space-y-6">
@@ -66,7 +112,7 @@ export function ToolsPage() {
           Bộ công cụ Guitar
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Chromatic Tuner qua micro, Metronome kèm mẫu quạt chả, và Kho 38 hợp âm kết nối trực tiếp cần đàn 12 ngăn tương tác.
+          Chromatic Tuner, Metronome, Kho {CHORDS.length} hợp âm &amp; Cần đàn, cùng Strumming Patterns, Time Signatures và Chord Collections.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Chọn công cụ guitar">
@@ -74,7 +120,10 @@ export function ToolsPage() {
             [
               { id: 'tuner', label: 'Máy lên dây (Tuner)' },
               { id: 'metronome', label: 'Metronome & Nhịp quạt' },
-              { id: 'chords', label: 'Kho hợp âm & Cần đàn' },
+              { id: 'chords', label: `Kho ${CHORDS.length} hợp âm & Cần đàn` },
+              { id: 'strumming', label: 'Điệu quạt chả (Strumming)' },
+              { id: 'time-signatures', label: 'Số chỉ nhịp (Time Signatures)' },
+              { id: 'collections', label: 'Bộ hợp âm (Collections)' },
             ] as const
           ).map((t) => {
             const active = activeTab === t.id;
@@ -100,7 +149,18 @@ export function ToolsPage() {
 
       {activeTab === 'tuner' && <TunerPanel />}
 
-      {activeTab === 'metronome' && <MetronomePanel />}
+      {activeTab === 'metronome' && (
+        <MetronomePanel
+          initialPatternId={searchParams.get('pattern') || undefined}
+          initialChordId={searchParams.get('chord') || undefined}
+        />
+      )}
+
+      {activeTab === 'strumming' && <StrummingPatternsPanel />}
+
+      {activeTab === 'time-signatures' && <TimeSignaturesPanel />}
+
+      {activeTab === 'collections' && <ChordCollectionsPanel />}
 
       {activeTab === 'chords' && (
         <div className="space-y-6">
@@ -158,6 +218,46 @@ export function ToolsPage() {
                 <p className="mt-3 rounded-lg bg-[var(--bg-subtle)] p-3.5 text-sm leading-relaxed text-[var(--text-primary)]">
                   {activeChord.tipsVi}
                 </p>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  {baseChord.alternateVoicings && baseChord.alternateVoicings.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-bold text-[var(--text-secondary)]">Thế bấm:</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedVoicingIdx(-1)}
+                        className={`min-h-8 cursor-pointer rounded-md border px-2.5 text-xs font-bold ${
+                          selectedVoicingIdx === -1
+                            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-on-primary)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                        }`}
+                      >
+                        Thế chuẩn
+                      </button>
+                      {baseChord.alternateVoicings.map((v, vIdx) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setSelectedVoicingIdx(vIdx)}
+                          className={`min-h-8 cursor-pointer rounded-md border px-2.5 text-xs font-bold ${
+                            selectedVoicingIdx === vIdx
+                              ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-on-primary)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {v.id}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <Link
+                    to={`/song?q=${encodeURIComponent(baseChord.id)}`}
+                    className="text-xs font-bold text-[var(--accent-primary)] hover:underline"
+                  >
+                    Tìm bài có hợp âm {baseChord.symbol} →
+                  </Link>
+                </div>
               </div>
 
               {/* Fretboard Mode Switcher (Chord voicing vs Scale explorer) */}
@@ -242,7 +342,21 @@ export function ToolsPage() {
                 />
               </div>
 
-              <div>
+              <div className="flex flex-wrap gap-2">
+                <label htmlFor="chord-known-filter" className="sr-only">
+                  Lọc theo trạng thái đã biết
+                </label>
+                <select
+                  id="chord-known-filter"
+                  value={knownFilter}
+                  onChange={(e) => setKnownFilter(e.target.value as 'all' | 'known' | 'unknown')}
+                  className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold"
+                >
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="known">Đã biết</option>
+                  <option value="unknown">Chưa biết</option>
+                </select>
+
                 <label htmlFor="chord-cat-filter" className="sr-only">
                   Lọc loại hợp âm
                 </label>
@@ -252,7 +366,7 @@ export function ToolsPage() {
                   onChange={(e) => setCategoryFilter(e.target.value as 'all' | ChordCategory)}
                   className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm font-semibold"
                 >
-                  <option value="all">Tất cả 38 hợp âm</option>
+                  <option value="all">Tất cả {CHORDS.length} hợp âm</option>
                   {(Object.keys(CATEGORY_LABELS) as ChordCategory[]).map((cat) => (
                     <option key={cat} value={cat}>
                       {CATEGORY_LABELS[cat]}
@@ -273,6 +387,7 @@ export function ToolsPage() {
                     aria-pressed={selected}
                     onClick={() => {
                       setSelectedChordId(c.id);
+                      setSelectedVoicingIdx(-1);
                       setFretboardMode('chord');
                     }}
                     className={`flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2 transition-colors ${

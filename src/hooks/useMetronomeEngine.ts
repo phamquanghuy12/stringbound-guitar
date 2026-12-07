@@ -41,18 +41,42 @@ export function useMetronomeEngine({
     });
   }, [bpm, patternId, chordId, accentBeatOne, playStrumAudio]);
 
+  const stop = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.stop();
+    setIsPlaying(false);
+    setActiveStep(-1);
+  }, []);
+
+  const start = useCallback(
+    async (overridePatternId?: string) => {
+      const engine = engineRef.current;
+      if (!engine) return;
+      if (overridePatternId) {
+        engine.configure({
+          bpm,
+          patternId: overridePatternId,
+          chordId,
+          accentBeatOne,
+          playStrumAudio,
+        });
+      }
+      await engine.start();
+      setIsPlaying(true);
+    },
+    [bpm, chordId, accentBeatOne, playStrumAudio],
+  );
+
   const togglePlay = useCallback(async () => {
     const engine = engineRef.current;
     if (!engine) return;
     if (isPlaying) {
-      engine.stop();
-      setIsPlaying(false);
-      setActiveStep(-1);
+      stop();
     } else {
-      await engine.start();
-      setIsPlaying(true);
+      await start();
     }
-  }, [isPlaying]);
+  }, [isPlaying, stop, start]);
 
-  return { isPlaying, activeStep, togglePlay };
+  return { isPlaying, activeStep, togglePlay, start, stop };
 }
