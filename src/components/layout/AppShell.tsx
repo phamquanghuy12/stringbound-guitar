@@ -5,6 +5,7 @@ import {
   Flame,
   GearSix,
   House,
+  ListChecks,
   Metronome,
   Moon,
   MusicNotes,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { to: '/learn', label: 'Lộ trình', icon: BookOpenText, end: false },
   { to: '/songs', label: 'Bài hát', icon: MusicNotes, end: false },
   { to: '/song', label: 'Song', icon: Playlist, end: false },
+  { to: '/routines', label: 'Lịch tập', icon: ListChecks, end: false },
   { to: '/practice', label: 'Luyện tập', icon: Timer, end: false },
   { to: '/tools', label: 'Công cụ', icon: Wrench, end: false },
 ] as const;
@@ -257,10 +259,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar (6 top destinations, >=44px touch targets) */}
+      {/* Mobile Bottom Tab Bar (7 top destinations, >=44px touch targets) */}
       <nav
         aria-label="Điều hướng di động"
-        className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-6 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+        className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-7 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -270,7 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold no-underline transition-colors sm:text-[11px] ${
+                `flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[10px] font-semibold leading-tight no-underline transition-colors sm:text-[11px] ${
                   isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
                 }`
               }
@@ -278,7 +280,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {({ isActive }) => (
                 <>
                   <Icon size={20} weight={isActive ? 'fill' : 'regular'} aria-hidden="true" />
-                  <span>{item.label}</span>
+                  <span className="w-full truncate">{item.label}</span>
                 </>
               )}
             </NavLink>

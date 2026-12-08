@@ -25,6 +25,9 @@ const RiffPlayerPage = lazy(() =>
 const PracticePage = lazy(() =>
   import('./pages/PracticePage').then((m) => ({ default: m.PracticePage })),
 );
+const PracticeRoutinesPage = lazy(() =>
+  import('./pages/PracticeRoutinesPage').then((m) => ({ default: m.PracticeRoutinesPage })),
+);
 const ToolsPage = lazy(() => import('./pages/ToolsPage').then((m) => ({ default: m.ToolsPage })));
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
@@ -73,6 +76,7 @@ export function App() {
               <Route path="/song" element={<JustinSongsPage />} />
               <Route path="/song/:songId" element={<SongPlayerPage />} />
               <Route path="/riffs/:riffId" element={<RiffPlayerPage />} />
+              <Route path="/routines" element={<PracticeRoutinesPage />} />
               <Route path="/practice" element={<PracticePage />} />
               <Route path="/tools" element={<ToolsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

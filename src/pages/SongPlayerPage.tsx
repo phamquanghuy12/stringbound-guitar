@@ -38,7 +38,8 @@ import {
   detectPitchYIN,
   sensitivityToMinRms,
 } from '../audio/dsp/yinPitch';
-import { getBarDurationSeconds, type LoopBounds } from '../audio/lookaheadScheduler';
+import { BandAudioTimeline } from '../audio/bandAudioTimeline';
+import { type LoopBounds } from '../audio/lookaheadScheduler';
 import { SongPlaybackEngine } from '../audio/songPlaybackEngine';
 import type { VisualTimelineSource, YouTubeSyncTimeline } from '../audio/youtubeTimeline';
 import { getChordById } from '../data/chords';
@@ -47,12 +48,20 @@ import { getBuiltInSongLyrics } from '../data/songLyrics';
 import { getBuiltInYouTubeTrack } from '../data/songYouTubeTracks';
 import { getAnySongById, resolveAnySongAsync } from '../data/songLookup';
 import { getStrummingPatternById } from '../data/strummingPatterns';
-import { getBandBackingTrackForSong } from '../data/bandBackingTracks';
+import {
+  extractNumericJustinSongId,
+  getBandBackingTrackForSong,
+} from '../data/bandBackingTracks';
+import {
+  type BandSongClockEntry,
+  getLoadedBandClockBySongId,
+  loadBandClocks,
+} from '../data/bandClocksLoader';
 import { analyzeChordDiagnostics, flattenSongMeasures, getSongScoreHistory } from '../domain/analytics';
 import { shouldIgnoreGlobalShortcut } from '../domain/keyboardShortcuts';
 import { resolveSongLyrics } from '../domain/lyrics';
 import { frequencyToPitchInfo, transposeChordSymbol } from '../domain/musicTheory';
-import type { BandTrackKind, MicSensitivity, Song, SongAudioSource, StrummingPattern } from '../domain/types';
+import type { BandTrackKind, MicSensitivity, Song, SongAudioSource } from '../domain/types';
 import { resolveYouTubeTrackConfig } from '../domain/youtubeTrack';
 import { useActivePlaybackTimer } from '../hooks/useActivePlaybackTimer';
 import { useMicStream } from '../hooks/useMicStream';
@@ -231,8 +240,21 @@ function SongPlayerInner({ song }: { song: Song }) {
   const bandAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Real-band backing track state (source === 'band')
+  const numericBandSongId = useMemo(() => extractNumericJustinSongId(song.id), [song.id]);
   const [bandTrackKind, setBandTrackKind] = useState<BandTrackKind>('backing');
   const [bandSpeed, setBandSpeed] = useState(1);
+  const [bandOffsetSec, setBandOffsetSec] = useState(0);
+  const [bandIsPlaying, setBandIsPlaying] = useState(false);
+  const [bandIsBuffering, setBandIsBuffering] = useState(false);
+  const bandIsBufferingRef = useRef(false);
+  const [bandClockEntry, setBandClockEntry] = useState<BandSongClockEntry | null>(() =>
+    getLoadedBandClockBySongId(extractNumericJustinSongId(song.id)),
+  );
+  const [bandTimeline, setBandTimeline] = useState<BandAudioTimeline | null>(null);
+  const bandTimelineRef = useRef<BandAudioTimeline | null>(null);
+  const bandPrevSpeedRef = useRef(bandSpeed);
+  const bandPrevSongIdRef = useRef(song.id);
+  const bandPendingSeekRef = useRef<{ timeSec: number; autoPlay: boolean } | null>(null);
   const bandBackingTrack = useMemo(
     () => (audioSource === 'band' ? getBandBackingTrackForSong(song, bandTrackKind) : null),
     [audioSource, bandTrackKind, song],
@@ -313,7 +335,8 @@ function SongPlayerInner({ song }: { song: Song }) {
   const savingScoreRef = useRef(false);
   const runEpochRef = useRef(0);
 
-  const effectiveIsPlaying = audioSource === 'youtube' ? ytIsPlaying : isPlaying;
+  const effectiveIsPlaying =
+    audioSource === 'youtube' ? ytIsPlaying : audioSource === 'band' ? bandIsPlaying : isPlaying;
   useWakeLock(effectiveIsPlaying || mic.isActive);
 
   const playbackTimer = useActivePlaybackTimer({
@@ -494,33 +517,201 @@ function SongPlayerInner({ song }: { song: Song }) {
     engine?.setMixer(effectiveMixer);
   }, [engine, audioMixer, mic.isActive, autoMuteGuitar, audioSource]);
 
-  // Real-band backing track element: load stream URL when source/kind/song/speed changes
+  // Lazy-load per-song live bar clock & lead-in data when Real-Band source is active
+  useEffect(() => {
+    if (audioSource !== 'band' || numericBandSongId === null) {
+      setBandClockEntry(null);
+      return;
+    }
+    const existing = getLoadedBandClockBySongId(numericBandSongId);
+    if (existing) {
+      setBandClockEntry(existing);
+      return;
+    }
+    let cancelled = false;
+    void loadBandClocks()
+      .then(() => {
+        if (!cancelled) {
+          setBandClockEntry(getLoadedBandClockBySongId(numericBandSongId));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [audioSource, numericBandSongId]);
+
+  // Create/dispose BandAudioTimeline driven directly by `<audio>` clock
+  useEffect(() => {
+    if (audioSource !== 'band' || !bandHasTrack) {
+      bandTimelineRef.current = null;
+      setBandTimeline(null);
+      return;
+    }
+    const tl = new BandAudioTimeline({
+      songId: song.id,
+      bpm: song.bpm,
+      measures,
+      pattern,
+      getPatternById: getStrummingPatternById,
+      clockEntry: bandClockEntry,
+      margin: bandVariant?.margin ?? 0.2,
+      speed: bandVariant?.speed ?? bandSpeed,
+      userOffsetSec: bandOffsetSec,
+      getMediaState: () => {
+        const el = bandAudioRef.current;
+        if (!el) return { currentTimeSec: 0, isPlaying: false };
+        return {
+          currentTimeSec: Number.isFinite(el.currentTime) ? el.currentTime : 0,
+          isPlaying: !el.paused && !el.ended && !bandIsBufferingRef.current,
+        };
+      },
+    });
+    bandTimelineRef.current = tl;
+    setBandTimeline(tl);
+    return () => {
+      bandTimelineRef.current = null;
+      setBandTimeline(null);
+    };
+    // Rebuild only on song/pattern identity; dynamic fields flow via updateConfig below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioSource, bandHasTrack, song.id, song.bpm, measures, pattern]);
+
+  useEffect(() => {
+    bandTimelineRef.current?.updateConfig({
+      clockEntry: bandClockEntry,
+      margin: bandVariant?.margin ?? 0.2,
+      speed: bandVariant?.speed ?? bandSpeed,
+      userOffsetSec: bandOffsetSec,
+      bpm: song.bpm,
+      measures,
+      pattern,
+    });
+  }, [bandClockEntry, bandVariant?.margin, bandVariant?.speed, bandSpeed, bandOffsetSec, song.bpm, measures, pattern]);
+
+  // Bind HTMLAudioElement media state + smooth seek/buffering sync events
+  useEffect(() => {
+    const bandEl = bandAudioRef.current;
+    if (!bandEl || audioSource !== 'band') {
+      bandIsBufferingRef.current = false;
+      setBandIsBuffering(false);
+      setBandIsPlaying(false);
+      return;
+    }
+
+    const onPlay = () => {
+      setBandIsPlaying(true);
+      if (bandEl.readyState < 3) {
+        bandIsBufferingRef.current = true;
+        setBandIsBuffering(true);
+      }
+    };
+    const onPlaying = () => {
+      bandIsBufferingRef.current = false;
+      setBandIsBuffering(false);
+      setBandIsPlaying(true);
+      bandTimelineRef.current?.notifyExternalSeek(bandEl.currentTime);
+    };
+    const onCanPlay = () => {
+      if (!bandEl.paused) {
+        bandIsBufferingRef.current = false;
+        setBandIsBuffering(false);
+        bandTimelineRef.current?.notifyExternalSeek(bandEl.currentTime);
+      }
+    };
+    const onWaiting = () => {
+      if (!bandEl.paused) {
+        bandIsBufferingRef.current = true;
+        setBandIsBuffering(true);
+      }
+    };
+    const onPause = () => {
+      bandIsBufferingRef.current = false;
+      setBandIsBuffering(false);
+      setBandIsPlaying(false);
+    };
+    const onEnded = () => {
+      bandIsBufferingRef.current = false;
+      setBandIsBuffering(false);
+      setBandIsPlaying(false);
+      bandTimelineRef.current?.resetSmoothing();
+    };
+    const onSeeked = () => {
+      bandTimelineRef.current?.notifyExternalSeek(bandEl.currentTime);
+    };
+    const onLoadedMetadata = () => {
+      const pending = bandPendingSeekRef.current;
+      if (!pending) return;
+      bandPendingSeekRef.current = null;
+      const dur = Number.isFinite(bandEl.duration) ? bandEl.duration : Infinity;
+      const clamped = Math.max(0, Math.min(dur > 0.1 ? dur - 0.05 : Infinity, pending.timeSec));
+      try {
+        bandEl.currentTime = clamped;
+      } catch {
+        // ignore transient seek rejection
+      }
+      bandTimelineRef.current?.notifyExternalSeek(clamped);
+      if (pending.autoPlay) {
+        void bandEl.play().catch(() => undefined);
+      }
+    };
+
+    bandEl.addEventListener('play', onPlay);
+    bandEl.addEventListener('playing', onPlaying);
+    bandEl.addEventListener('canplay', onCanPlay);
+    bandEl.addEventListener('waiting', onWaiting);
+    bandEl.addEventListener('pause', onPause);
+    bandEl.addEventListener('ended', onEnded);
+    bandEl.addEventListener('seeked', onSeeked);
+    bandEl.addEventListener('loadedmetadata', onLoadedMetadata);
+    return () => {
+      bandEl.removeEventListener('play', onPlay);
+      bandEl.removeEventListener('playing', onPlaying);
+      bandEl.removeEventListener('canplay', onCanPlay);
+      bandEl.removeEventListener('waiting', onWaiting);
+      bandEl.removeEventListener('pause', onPause);
+      bandEl.removeEventListener('ended', onEnded);
+      bandEl.removeEventListener('seeked', onSeeked);
+      bandEl.removeEventListener('loadedmetadata', onLoadedMetadata);
+    };
+  }, [audioSource]);
+
+  // Configure pre-stretched band <audio> stream URL (`playbackRate` must remain 1x)
   useEffect(() => {
     const bandEl = bandAudioRef.current;
     if (!bandEl) return;
     if (audioSource !== 'band') {
+      bandPendingSeekRef.current = null;
       bandEl.pause();
       bandEl.removeAttribute('src');
       bandEl.load();
+      bandPrevSongIdRef.current = song.id;
       return;
     }
     if (!bandStreamUrl) return;
-    bandEl.src = bandStreamUrl;
-    bandEl.playbackRate = bandSpeed;
-    bandEl.volume = 0.9;
-  }, [audioSource, bandStreamUrl, bandSpeed]);
 
-  // Mirror engine play/pause state onto the real-band <audio> element
-  useEffect(() => {
-    if (audioSource !== 'band') return;
-    const bandEl = bandAudioRef.current;
-    if (!bandEl) return;
-    if (isPlaying) {
-      void bandEl.play().catch(() => undefined);
+    const nextSpeed = bandVariant?.speed ?? bandSpeed;
+    const sameSong = bandPrevSongIdRef.current === song.id;
+    const hadPreviousSrc = Boolean(bandEl.getAttribute('src'));
+    const prevTime = Number.isFinite(bandEl.currentTime) ? bandEl.currentTime : 0;
+    const wasPlaying = !bandEl.paused && !bandEl.ended;
+
+    if (sameSong && hadPreviousSrc && prevTime > 0.05) {
+      const ratio = bandPrevSpeedRef.current / Math.max(0.25, nextSpeed);
+      bandPendingSeekRef.current = { timeSec: prevTime * ratio, autoPlay: wasPlaying };
     } else {
-      bandEl.pause();
+      bandPendingSeekRef.current = null;
+      bandTimelineRef.current?.resetSmoothing();
     }
-  }, [audioSource, isPlaying]);
+    bandPrevSpeedRef.current = nextSpeed;
+    bandPrevSongIdRef.current = song.id;
+
+    if (bandEl.getAttribute('src') !== bandStreamUrl) {
+      bandEl.src = bandStreamUrl;
+    }
+    bandEl.playbackRate = 1;
+    bandEl.volume = 0.9;
+  }, [audioSource, bandStreamUrl, bandSpeed, bandVariant?.speed, song.id]);
 
   // Realtime Mic DSP loop (~25Hz chromagram + YIN note hint + RMS meter)
   useEffect(() => {
@@ -669,8 +860,9 @@ function SongPlayerInner({ song }: { song: Song }) {
       setIsCountIn(false);
     }
     if (nextSource === 'band') {
-      // Band backing takes over the timeline; stop offline synth scheduler cleanly
+      // Band backing owns its own `<audio>` master clock; pause offline synth scheduler
       engineRef.current?.pause();
+      setIsCountIn(false);
     }
     if (nextSource !== 'band') {
       const el = bandAudioRef.current;
@@ -679,6 +871,10 @@ function SongPlayerInner({ song }: { song: Song }) {
         el.removeAttribute('src');
         el.load?.();
       }
+      bandIsBufferingRef.current = false;
+      setBandIsBuffering(false);
+      setBandIsPlaying(false);
+      bandTimelineRef.current?.resetSmoothing();
     }
     setAudioSource(nextSource);
   }, [audioSource]);
@@ -698,52 +894,35 @@ function SongPlayerInner({ song }: { song: Song }) {
       }
       return;
     }
+    if (audioSource === 'band') {
+      const bandEl = bandAudioRef.current;
+      if (!bandEl || !bandStreamUrl) return;
+      if (!bandEl.paused && !bandEl.ended) {
+        bandEl.pause();
+      } else {
+        setShowChordSummary(false);
+        const loop = activeLoopRef.current;
+        const tl = bandTimelineRef.current;
+        if (loop && tl) {
+          const { startSec, endSec } = tl.getLoopBoundsSeconds(loop);
+          if (bandEl.currentTime < startSec - 0.05 || bandEl.currentTime >= endSec - 0.05) {
+            bandEl.currentTime = startSec;
+            tl.notifyExternalSeek(startSec);
+          }
+        }
+        void bandEl.play().catch(() => undefined);
+      }
+      return;
+    }
     const eng = engineRef.current;
     if (!eng) return;
     if (isPlaying) {
       eng.pause();
-      bandAudioRef.current?.pause();
     } else {
       setShowChordSummary(false);
-      // Real-band backing track plays straight into the song timeline (no synthetic count-in)
-      await eng.play(audioSource === 'band' ? false : true);
-      if (audioSource === 'band') {
-        const bandEl = bandAudioRef.current;
-        if (bandEl) {
-          void bandEl.play().catch(() => undefined);
-        }
-      }
+      await eng.play(true);
     }
-  }, [audioSource, ytIsPlaying, isPlaying]);
-
-  // Real-band backing track -> map 0-based bar index to absolute seconds in the band stream
-  const bandBarStartSeconds = useCallback(
-    (barIndex: number): number => {
-      const tempoMult = tempoPercentRef.current / 100;
-      const measurePatterns: StrummingPattern[] = [];
-      const upto = Math.min(Math.max(0, barIndex), measures.length);
-      for (let i = 0; i < upto; i += 1) {
-        const m = measures[i];
-        const p =
-          m.strummingPatternId && m.strummingPatternId !== pattern.id
-            ? getStrummingPatternById(m.strummingPatternId)
-            : pattern;
-        measurePatterns.push(p);
-      }
-      let acc = 0;
-      for (const p of measurePatterns) {
-        acc += getBarDurationSeconds({
-          bpm: song.bpm,
-          tempoMultiplier: tempoMult,
-          beatsPerBar: p.beatsPerBar,
-          subdivision: p.subdivision,
-          shuffleRatio: p.shuffleRatio,
-        });
-      }
-      return acc;
-    },
-    [measures, pattern, song.bpm],
-  );
+  }, [audioSource, ytIsPlaying, isPlaying, bandStreamUrl]);
 
   const handleRestart = useCallback(async () => {
     const startBar = activeLoop ? activeLoop.startBar : 0;
@@ -756,6 +935,20 @@ function SongPlayerInner({ song }: { song: Song }) {
       ctrl.play();
       return;
     }
+    if (audioSource === 'band') {
+      const bandEl = bandAudioRef.current;
+      if (!bandEl || !bandStreamUrl) return;
+      const tl = bandTimelineRef.current;
+      // Without A-B loop, restart from 0.0s so initial lead-in & count-in play cleanly
+      const targetSec =
+        activeLoop && tl ? tl.getLoopBoundsSeconds(activeLoop).startSec : 0;
+      setActiveBarIndex(startBar);
+      setIsCountIn(targetSec === 0);
+      bandEl.currentTime = targetSec;
+      tl?.notifyExternalSeek(targetSec);
+      void bandEl.play().catch(() => undefined);
+      return;
+    }
     const eng = engineRef.current;
     if (!eng) return;
     eng.stop(true);
@@ -763,16 +956,8 @@ function SongPlayerInner({ song }: { song: Song }) {
       resetChordScoring();
     }
     setActiveBarIndex(startBar);
-    // Real-band backing plays straight into the song timeline (no synthetic count-in)
-    await eng.play(audioSource === 'band' ? false : true);
-    if (audioSource === 'band') {
-      const bandEl = bandAudioRef.current;
-      if (bandEl && bandStreamUrl) {
-        bandEl.currentTime = bandBarStartSeconds(startBar);
-        void bandEl.play().catch(() => undefined);
-      }
-    }
-  }, [audioSource, activeLoop, mic.isActive, resetChordScoring, bandBarStartSeconds, bandStreamUrl]);
+    await eng.play(true);
+  }, [audioSource, activeLoop, mic.isActive, resetChordScoring, bandStreamUrl]);
 
   const handleLogScoredSong = useCallback(async () => {
     const sc = chordScorerRef.current?.getSummary();
@@ -809,49 +994,50 @@ function SongPlayerInner({ song }: { song: Song }) {
   const handleSeekToBar = useCallback((barIndex: number) => {
     if (audioSource === 'youtube') {
       ytControllerRef.current?.seekToBar(barIndex);
+    } else if (audioSource === 'band') {
+      const bandEl = bandAudioRef.current;
+      const tl = bandTimelineRef.current;
+      if (bandEl && bandStreamUrl && tl) {
+        const targetSec = tl.getBarStartTimeSeconds(barIndex);
+        bandEl.currentTime = targetSec;
+        tl.notifyExternalSeek(targetSec);
+        if (!bandEl.paused) {
+          void bandEl.play().catch(() => undefined);
+        }
+      }
     } else {
       if (micActiveRef.current && isPlayingRef.current) {
         chordScorerRef.current?.markDiscontinuity();
       }
       engineRef.current?.seekToBar(barIndex);
-      if (audioSource === 'band') {
-        const bandEl = bandAudioRef.current;
-        if (bandEl && bandStreamUrl) {
-          bandEl.currentTime = bandBarStartSeconds(barIndex);
-          if (isPlayingRef.current) {
-            void bandEl.play().catch(() => undefined);
-          }
-        }
-      }
     }
     setActiveBarIndex(barIndex);
     setIsCountIn(false);
-  }, [audioSource, bandBarStartSeconds, bandStreamUrl]);
+  }, [audioSource, bandStreamUrl]);
 
-  // Keep real-band element position in sync with engine timeline (covers A-B loop + drift)
+  // Seamless A-B loop wrap for Real-Band Backing Track driven by its <audio> clock
   useEffect(() => {
-    if (audioSource !== 'band' || !effectiveIsPlaying) return;
-    let lastBarIndex = -1;
-    const id = setInterval(() => {
+    if (audioSource !== 'band' || !effectiveIsPlaying || !activeLoop) return;
+    let rafId = 0;
+    const tickLoop = () => {
       const bandEl = bandAudioRef.current;
-      const eng = engineRef.current;
-      const snap = eng?.getVisualSnapshot();
-      if (!bandEl || !snap) return;
-      const barIdx = Math.max(0, Math.floor(snap.barFloat));
-      if (barIdx !== lastBarIndex) {
-        lastBarIndex = barIdx;
-        const target = bandBarStartSeconds(barIdx);
-        if (Math.abs(bandEl.currentTime - target) > 0.05) {
+      const tl = bandTimelineRef.current;
+      if (bandEl && tl && !bandEl.paused && !bandEl.ended) {
+        const { startSec, endSec } = tl.getLoopBoundsSeconds(activeLoop);
+        if (bandEl.currentTime >= endSec - 0.03) {
           try {
-            bandEl.currentTime = target;
+            bandEl.currentTime = startSec;
+            tl.notifyExternalSeek(startSec);
           } catch {
-            // transient media-element seek failure; next tick will retry
+            // retry on next animation frame
           }
         }
       }
-    }, 120);
-    return () => clearInterval(id);
-  }, [audioSource, effectiveIsPlaying, bandBarStartSeconds]);
+      rafId = requestAnimationFrame(tickLoop);
+    };
+    rafId = requestAnimationFrame(tickLoop);
+    return () => cancelAnimationFrame(rafId);
+  }, [audioSource, effectiveIsPlaying, activeLoop]);
 
   // Hands-free desktop shortcuts: Space (play/pause), R (restart), L (loop), C (lyrics), M (mic), Up/Down (tempo)
   useEffect(() => {
@@ -876,10 +1062,18 @@ function SongPlayerInner({ song }: { song: Song }) {
         void handleToggleMicScoring();
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setTempoPercent((t) => Math.min(125, t + tempoStep));
+        if (audioSource === 'band') {
+          setBandSpeed((s) => Math.min(1, Math.round((s + 0.1) * 10) / 10));
+        } else {
+          setTempoPercent((t) => Math.min(125, t + tempoStep));
+        }
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setTempoPercent((t) => Math.max(50, t - tempoStep));
+        if (audioSource === 'band') {
+          setBandSpeed((s) => Math.max(0.5, Math.round((s - 0.1) * 10) / 10));
+        } else {
+          setTempoPercent((t) => Math.max(50, t - tempoStep));
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -887,7 +1081,11 @@ function SongPlayerInner({ song }: { song: Song }) {
   }, [audioSource, handleTogglePlay, handleRestart, handleToggleLyrics, handleToggleMicScoring, lyricsEditorOpen]);
 
   const activeTimeline: VisualTimelineSource | null =
-    audioSource === 'youtube' ? (ytTimeline ?? engine) : engine;
+    audioSource === 'youtube'
+      ? (ytTimeline ?? engine)
+      : audioSource === 'band'
+        ? (bandTimeline ?? engine)
+        : engine;
 
   // Keep Grid mode highlighted bar synced during playback too (both Synth and YouTube!)
   useEffect(() => {
@@ -920,7 +1118,9 @@ function SongPlayerInner({ song }: { song: Song }) {
   const effectiveBpm =
     audioSource === 'youtube'
       ? Math.round((resolvedYouTubeTrack?.syncBpm ?? song.bpm) * ytPlaybackRate)
-      : Math.round((song.bpm * tempoPercent) / 100);
+      : audioSource === 'band'
+        ? Math.round(song.bpm * (bandVariant?.speed ?? bandSpeed))
+        : Math.round((song.bpm * tempoPercent) / 100);
 
   const isImportedJustinSong = isJustinReSongId(song.id);
   const backPath = isImportedJustinSong ? '/song' : '/songs';
@@ -1121,25 +1321,67 @@ function SongPlayerInner({ song }: { song: Song }) {
             </div>
           </div>
 
-          {bandBackingTrack && bandVariant && bandBackingTrack.variants.length > 1 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-[var(--text-secondary)]">Tốc độ:</span>
-              <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
-                {bandBackingTrack.variants.map((v) => (
+          {bandBackingTrack && bandVariant ? (
+            <div className="flex flex-wrap items-center gap-3">
+              {bandBackingTrack.variants.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-[var(--text-secondary)]">Tốc độ:</span>
+                  <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
+                    {bandBackingTrack.variants.map((v) => (
+                      <button
+                        key={v.speed}
+                        type="button"
+                        aria-pressed={bandSpeed === v.speed}
+                        onClick={() => setBandSpeed(v.speed)}
+                        className={`inline-flex min-h-10 cursor-pointer items-center rounded-md px-2.5 text-xs font-bold transition-colors ${
+                          bandSpeed === v.speed
+                            ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span className="font-mono-num">{v.speed}×</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="rounded-md bg-[var(--bg-subtle)] px-2.5 py-1 font-semibold text-[var(--text-secondary)]">
+                  {bandIsBuffering
+                    ? 'Đang tải âm thanh…'
+                    : effectiveIsPlaying && isCountIn
+                      ? `Đang chờ vào bài · Đếm nhịp ${countInBeat}`
+                      : `Chờ vào bài: ${(bandTimeline?.getLeadInDurationSeconds() ?? 0).toFixed(1)}s`}
+                </span>
+                <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
                   <button
-                    key={v.speed}
                     type="button"
-                    aria-pressed={bandSpeed === v.speed}
-                    onClick={() => setBandSpeed(v.speed)}
-                    className={`inline-flex min-h-10 cursor-pointer items-center rounded-md px-2.5 text-xs font-bold transition-colors ${
-                      bandSpeed === v.speed
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
+                    title="Dịch nhịp sớm hơn 0.1s"
+                    onClick={() => setBandOffsetSec((v) => Math.max(-3, Math.round((v - 0.1) * 100) / 100))}
+                    className="min-h-8 cursor-pointer rounded px-2 text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
-                    <span className="font-mono-num">{v.speed}×</span>
+                    −0.1s
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    title="Reset bù trễ về mặc định (0s)"
+                    onClick={() => setBandOffsetSec(0)}
+                    className="font-mono-num min-h-8 cursor-pointer rounded px-2 text-[11px] font-bold text-[var(--text-primary)]"
+                  >
+                    {bandOffsetSec === 0
+                      ? 'Đồng bộ gốc'
+                      : `${bandOffsetSec > 0 ? '+' : ''}${bandOffsetSec.toFixed(1)}s`}
+                  </button>
+                  <button
+                    type="button"
+                    title="Dịch nhịp trễ thêm 0.1s"
+                    onClick={() => setBandOffsetSec((v) => Math.min(3, Math.round((v + 0.1) * 100) / 100))}
+                    className="min-h-8 cursor-pointer rounded px-2 text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    +0.1s
+                  </button>
+                </div>
               </div>
             </div>
           ) : null}
@@ -1336,9 +1578,11 @@ function SongPlayerInner({ song }: { song: Song }) {
               isPlaying={effectiveIsPlaying}
               activeBarIndex={activeBarIndex}
               syncKey={
-                resolvedYouTubeTrack
+                audioSource === 'youtube' && resolvedYouTubeTrack
                   ? `${resolvedYouTubeTrack.offsetSeconds}:${resolvedYouTubeTrack.syncBpm}:${resolvedYouTubeTrack.wrapProgression}`
-                  : ''
+                  : audioSource === 'band'
+                    ? `band:${bandClockEntry ? bandClockEntry.s : 'fb'}:${bandVariant?.speed ?? bandSpeed}:${bandVariant?.margin ?? 0}:${bandOffsetSec}`
+                    : ''
               }
               barGradesRef={barGradesRef}
               onActiveBarChange={handleActiveBarChange}
@@ -1464,7 +1708,7 @@ function SongPlayerInner({ song }: { song: Song }) {
             </button>
           </div>
 
-          {/* Tempo Slider (50% - 125%; snaps cleanly to 25% steps in YouTube mode) */}
+          {/* Tempo Slider (50% - 125%; snaps cleanly to 25% steps in YouTube mode & 10% in Real-Band mode) */}
           <div className="flex flex-1 min-w-52 max-w-sm items-center gap-3">
             <label htmlFor="song-tempo-slider" className="shrink-0 text-xs font-bold text-[var(--text-secondary)]">
               Tốc độ
@@ -1473,14 +1717,32 @@ function SongPlayerInner({ song }: { song: Song }) {
               id="song-tempo-slider"
               type="range"
               min={50}
-              max={125}
-              step={audioSource === 'youtube' ? 25 : 5}
-              value={audioSource === 'youtube' ? Math.round(tempoPercent / 25) * 25 : tempoPercent}
-              onChange={(e) => setTempoPercent(Number(e.target.value))}
+              max={audioSource === 'band' ? 100 : 125}
+              step={audioSource === 'youtube' ? 25 : audioSource === 'band' ? 10 : 5}
+              value={
+                audioSource === 'youtube'
+                  ? Math.round(tempoPercent / 25) * 25
+                  : audioSource === 'band'
+                    ? Math.round((bandVariant?.speed ?? bandSpeed) * 100)
+                    : tempoPercent
+              }
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                if (audioSource === 'band') {
+                  setBandSpeed(Math.max(0.5, Math.min(1, Math.round(next / 10) / 10)));
+                } else {
+                  setTempoPercent(next);
+                }
+              }}
               className="flex-1 cursor-pointer"
             />
             <span className="font-mono-num shrink-0 text-sm font-extrabold text-[var(--text-primary)]">
-              {audioSource === 'youtube' ? `${Math.round(ytPlaybackRate * 100)}%` : `${tempoPercent}%`} ({effectiveBpm})
+              {audioSource === 'youtube'
+                ? `${Math.round(ytPlaybackRate * 100)}%`
+                : audioSource === 'band'
+                  ? `${Math.round((bandVariant?.speed ?? bandSpeed) * 100)}%`
+                  : `${tempoPercent}%`}{' '}
+              ({effectiveBpm})
             </span>
           </div>
 

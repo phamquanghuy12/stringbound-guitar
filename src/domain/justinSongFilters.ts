@@ -1,3 +1,4 @@
+import { resolveJustinCollectionSongIds } from '../data/justinCuratedCollections';
 import { getStrummingPatternById } from '../data/strummingPatterns';
 import { evaluateSongReadiness, type SongReadiness } from './analytics';
 import type { GradeId, Song, SongStyle, TimeSignature } from './types';
@@ -7,6 +8,7 @@ export interface JustinSongFilterState {
   grade: 'all' | '1' | '2' | '3';
   moduleId: string;
   sourceModuleTag: string;
+  collection?: string;
   artist?: string;
   genre?: string;
   timeSignature?: 'all' | TimeSignature;
@@ -89,8 +91,13 @@ export function filterJustinSongs(
   const genreFilter = filters.genre ?? 'all';
   const tsFilter = filters.timeSignature ?? 'all';
   const strumFilter = filters.strummingPatternId ?? 'all';
+  const collectionSongIds = resolveJustinCollectionSongIds(filters.collection);
+  const collectionOrder = collectionSongIds
+    ? new Map(collectionSongIds.map((id, idx) => [id, idx]))
+    : null;
 
   const filtered = evaluated.filter((item) => {
+    if (collectionOrder && !collectionOrder.has(item.song.id)) return false;
     if (filters.readiness === 'ready' && item.status !== 'ready') return false;
     if (filters.readiness === 'missing-one' && item.status !== 'missing-one') return false;
     if (filters.grade !== 'all' && item.song.grade !== (Number(filters.grade) as GradeId)) return false;
@@ -138,6 +145,14 @@ export function filterJustinSongs(
     }
     return true;
   });
+
+  if (collectionOrder) {
+    filtered.sort(
+      (a, b) =>
+        (collectionOrder.get(a.song.id) ?? Number.MAX_SAFE_INTEGER) -
+        (collectionOrder.get(b.song.id) ?? Number.MAX_SAFE_INTEGER),
+    );
+  }
 
   return { evaluated, filtered, readyCount, missingOneCount };
 }

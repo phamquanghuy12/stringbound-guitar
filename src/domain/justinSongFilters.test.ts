@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import rawSongsJson from '../../public/data/justin-re-songs.json?raw';
+import {
+  JUSTIN_FEATURED_ARTISTS,
+  JUSTIN_MOST_POPULAR_SONG_IDS,
+  JUSTIN_MOOD_PLAYLISTS,
+} from '../data/justinCuratedCollections';
 import { JUSTIN_RE_SONG_INDEX, getJustinReSongMeta } from '../data/justinReSongIndex';
 import { getAnySongMetaById } from '../data/songLookup';
 import { getStrummingPatternById } from '../data/strummingPatterns';
@@ -200,5 +205,53 @@ describe('justinSongFilters', () => {
       query: '',
     });
     expect(mixed24.filtered.length).toBeGreaterThan(0);
+  });
+
+  it('filters Most Popular, Mood playlists in curated order, and validates Featured Artists', () => {
+    const grade1Chords = ['A', 'D', 'E', 'Em', 'Am', 'Dm', 'C', 'G'];
+    const popularRes = filterJustinSongs(JUSTIN_RE_SONGS, grade1Chords, {
+      readiness: 'all',
+      grade: 'all',
+      moduleId: 'all',
+      sourceModuleTag: 'all',
+      collection: 'popular',
+      artist: 'all',
+      genre: 'all',
+      style: 'all',
+      query: '',
+    });
+    expect(popularRes.filtered.map((x) => x.song.id)).toEqual([...JUSTIN_MOST_POPULAR_SONG_IDS]);
+    expect(popularRes.filtered).toHaveLength(10);
+
+    expect(JUSTIN_MOOD_PLAYLISTS).toHaveLength(13);
+    const campfireRes = filterJustinSongs(JUSTIN_RE_SONGS, grade1Chords, {
+      readiness: 'all',
+      grade: 'all',
+      moduleId: 'all',
+      sourceModuleTag: 'all',
+      collection: 'mood:campfire',
+      artist: 'all',
+      genre: 'all',
+      style: 'all',
+      query: '',
+    });
+    expect(campfireRes.filtered).toHaveLength(10);
+    expect(campfireRes.filtered[0].song.id).toBe('jg-re-349');
+
+    expect(JUSTIN_FEATURED_ARTISTS).toHaveLength(6);
+    expect(new Set(JUSTIN_FEATURED_ARTISTS.map((a) => a.dotHex)).size).toBe(6);
+    for (const artistTheme of JUSTIN_FEATURED_ARTISTS) {
+      const artistRes = filterJustinSongs(JUSTIN_RE_SONGS, grade1Chords, {
+        readiness: 'all',
+        grade: 'all',
+        moduleId: 'all',
+        sourceModuleTag: 'all',
+        artist: artistTheme.name,
+        genre: 'all',
+        style: 'all',
+        query: '',
+      });
+      expect(artistRes.filtered.length).toBeGreaterThanOrEqual(8);
+    }
   });
 });
